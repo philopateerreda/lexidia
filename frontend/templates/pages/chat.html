@@ -1,0 +1,51 @@
+{% extends "layouts/base.html" %}
+{% block title %}Chat · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/chat.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/chat.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Chat</h1>
+    <p class="page-heading__description">Practice English with your local tutor. Double-click or select up to three words in a message to save them with their sentence context.</p>
+  </div>
+  <button class="button button--primary" id="chat-new" type="button">New chat</button>
+</header>
+<div class="chat-layout">
+  <aside class="card chat-sessions" aria-label="Chat sessions">
+    <h2 class="chat-sessions__title">Conversations</h2>
+    <div class="loading-state" id="chat-sessions-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading chats…</span></div>
+    <p class="chat-sessions__empty text-muted" id="chat-sessions-empty" hidden>No conversations yet.</p>
+    <div class="chat-sessions__error" id="chat-sessions-error" role="alert" hidden>
+      <p id="chat-sessions-error-text">Could not load conversations.</p>
+      <button class="button button--secondary" id="chat-sessions-retry" type="button">Retry</button>
+    </div>
+    <nav class="chat-sessions__list" id="chat-session-list" aria-label="Saved conversations"></nav>
+  </aside>
+  <section class="chat-workspace" aria-label="Current conversation">
+    <h2 class="chat-workspace__title" id="chat-title">New conversation</h2>
+    <div class="loading-state" id="chat-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Loading messages…</span></div>
+    <div class="card empty-state empty-state--error" id="chat-error" role="alert" hidden>
+      <p class="empty-state__description" id="chat-error-text">Could not load this chat.</p>
+      <button class="button button--secondary" id="chat-retry" type="button">Try again</button>
+    </div>
+    <div class="card empty-state" id="chat-empty">
+      <h3 class="empty-state__title">Start an English conversation</h3>
+      <p class="empty-state__description">Write below. A new session is created automatically when you send your first message.</p>
+    </div>
+    <ol class="chat-thread" id="chat-thread" aria-live="polite" aria-label="Chat messages"></ol>
+    <div class="chat-typing" id="chat-typing" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Lexidia is writing…</span></div>
+    <div class="chat-composer-error" id="chat-send-error" role="alert" hidden>
+      <span id="chat-send-error-text">Your message was not sent.</span>
+      <button class="button button--secondary" id="chat-send-retry" type="button">Retry</button>
+    </div>
+    <form class="chat-composer" id="chat-composer">
+      <label class="input__label" for="chat-input">Your message</label>
+      <textarea class="input chat-composer__input" id="chat-input" rows="1" maxlength="8000" placeholder="Write in English…" required></textarea>
+      <div class="chat-composer__footer">
+        <span class="text-muted">Enter to send · Shift+Enter for a new line</span>
+        <button class="button button--primary" id="chat-send" type="submit">Send</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

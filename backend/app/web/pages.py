@@ -1,4 +1,4 @@
-"""Thin Jinja page routes for the implemented P1a shell."""
+"""Thin Jinja page routes for the implemented P1b shell."""
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
@@ -38,6 +38,18 @@ def review(request: Request) -> Response:
 def words(request: Request) -> Response:
     """Render searchable, paginated learner vocabulary."""
     return _render(request, "pages/words.html", "words")
+
+
+@router.get("/chat", include_in_schema=False)
+def chat(request: Request) -> Response:
+    """Render persistent local chat sessions and tutor replies."""
+    return _render(request, "pages/chat.html", "chat")
+
+
+@router.get("/stories", include_in_schema=False)
+def stories(request: Request) -> Response:
+    """Render marked story generation and deck-word validation."""
+    return _render(request, "pages/stories.html", "stories")
 
 
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)

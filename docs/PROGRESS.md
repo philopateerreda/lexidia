@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a**.
-- P1a is implemented and verified. P1b has not been started; no chat, story, calibration, media, or later-phase route/table was added.
+- Completed phases: **P0, P1a, P1b**.
+- P1b is implemented and verified. It adds the synchronous LLM layer, persistent free chat, and generated/NLP-validated stories. Calibration, media, suggestions, characters, and all other P2a+ routes/tables remain absent.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,32 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P1b — 2026-12-06
+
+Implemented the complete P1b vertical slice while preserving P0/P1a behavior and stopping before P2a:
+
+- Frozen synchronous provider interface, OpenAI-compatible `httpx.Client` provider, deterministic offline mock, safe error mapping, StrictUndefined prompt rendering, fast/smart tiers, bounded history, and exactly one structured-JSON repair retry.
+- Typed `chat_sessions`/`chat_messages` models and exactly one new migration, `20261206_0003`, with only P1b fields, constraints, indexes, and cascades.
+- Owned chat create/list/detail/message APIs, full persisted threads, capped outbound history, provider/model metadata, and atomic user/assistant writes after the provider call.
+- Marked smart-tier story JSON, automatic due/low-mastery or explicit learning-word selection, real spaCy lemma/phrase validation, one correction attempt, and truthful final found/missing results.
+- Complete Chat and Stories pages with safe marked rendering, session/picker management, keyboard composer, loading/empty/error/retry states, and source/context-preserving word capture.
+- Extensive provider/prompt/service/selection/chat/story/frontend tests and phase-aware real-subprocess smoke coverage.
+
+Verification results:
+
+- `python scripts/check_gate.py --phase P1b`: PASS; 0 static violations, Ruff lint passed, 123 files formatted, **90 tests passed** with one visible upstream Starlette deprecation warning in 15.95 seconds.
+- `node --check` over every core/component/page JavaScript module: PASS with no output.
+- `python scripts/smoke_test.py --phase P1b`: PASS using isolated migrated/seeded data, real Uvicorn subprocess, deterministic mock provider, and real spaCy/FSRS. All five pages, assets, exact OpenAPI scope, old dictionary/deck/review flows, chat persistence, automatic/explicit stories, NLP results, and later-route 404s passed; child cleanup completed.
+- `python scripts/migrate.py`: PASS on the local database. Head `20261206_0003`, 2,000 preserved definitions, empty new chat tables, and `integrity_check=ok` verified directly.
+
+Limitations:
+
+- No built-in browser runner was available. HTML/API/module/syntax/static interaction checks passed, but visual rendering, actual pointer/keyboard events, native dialog behavior, 360px responsiveness, reduced motion, and WCAG inspection were not exercised in a browser. The checklist is in `docs/MANUAL_QA.md`.
+- No live OpenAI-compatible service or credentials were used. Request/response, tier, timeout, transport, non-200, malformed-payload, and sanitization behavior is covered by offline `httpx.MockTransport` tests; interoperability with a specific external server remains unverified.
+- The upstream Starlette test-client deprecation warning remains visible and unfiltered. Docker runtime and remote CI remain unverified on this host.
+
+Full evidence and file inventory: `docs/reports/P1b.md`.
 
 ### P1a — 2026-12-06
 

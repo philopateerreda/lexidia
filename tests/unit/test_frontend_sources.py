@@ -41,3 +41,25 @@ def test_frontend_fetch_capture_and_review_contracts() -> None:
     render = dom[dom.index("function renderMarked") :]
     assert "escapeHtml(value)" in render
     assert render.index("escapeHtml(value)") < render.index("innerHTML")
+
+
+def test_chat_story_and_capture_frontend_contracts() -> None:
+    """P1b modules retain keyboard, safe-rendering, picker, and provenance contracts."""
+    chat = (JS_ROOT / "pages" / "chat.js").read_text(encoding="utf-8")
+    assert 'event.key === "Enter" && !event.shiftKey' in chat
+    assert "renderMarked(content, message.content)" in chat
+    assert '"data-capture-source": "chat"' in chat
+    assert "chat-send-retry" in chat and "chat-typing" in chat
+    chat_css = (ROOT / "frontend" / "static" / "css" / "pages" / "chat.css").read_text(
+        encoding="utf-8"
+    )
+    assert "field-sizing: content" in chat_css
+    stories = (JS_ROOT / "pages" / "stories.js").read_text(encoding="utf-8")
+    assert 'renderMarked(byId("story-output"), payload.story)' in stories
+    assert "if (wordIds.length) payload.word_ids = wordIds" in stories
+    assert '"story-missing"' in stories
+    capture = (JS_ROOT / "components" / "wordCapture.js").read_text(encoding="utf-8")
+    assert "sentenceContext" in capture and "data-source-ref-id" in capture
+    modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
+    assert "source: currentSource" in modal
+    assert "source_ref_id: currentSourceRefId" in modal

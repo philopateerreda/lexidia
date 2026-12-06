@@ -1,8 +1,8 @@
 # Data model
 
-## P1a scope
+## P1b scope
 
-The application owns `users`, `dictionary_entries`, `user_words`, and `review_logs`, plus Alembic bookkeeping and SQLite FTS5 structures. Migration head is `20261206_0002`. No chat, story, calibration, media, or other later-phase table exists.
+The application owns `users`, `dictionary_entries`, `user_words`, `review_logs`, `chat_sessions`, and `chat_messages`, plus Alembic bookkeeping and SQLite FTS5 structures. Migration head is `20261206_0003`. Stories are generated responses and are not persisted in P1b. No calibration, media, character, suggestion, or other later-phase table exists.
 
 The P0 `users` table remains unchanged: `id` primary key, unique non-null `username`, and non-null `created_at`. Startup idempotently creates exactly local user ID `1`, username `local`; there is no authentication or password data.
 
@@ -54,7 +54,7 @@ This is the vocabulary spine. Only `learning` rows enter due reviews.
 | `dictionary_entry_id` | INTEGER | Optional FK to dictionary, `ON DELETE SET NULL`. |
 | `pos` | VARCHAR(40) | Optional captured or dictionary POS. |
 | `status` | VARCHAR(12) | NOT NULL; `learning`, `known`, or `ignored`. |
-| `source` | VARCHAR(16) | NOT NULL provenance; P1a additions use `manual`. |
+| `source` | VARCHAR(16) | NOT NULL provenance; manual, chat, or story capture identifies its origin. |
 | `source_ref_id` | INTEGER | Optional generic source reference; no polymorphic FK. |
 | `context_sentence` | TEXT | Optional captured/example context. |
 | `is_target` | BOOLEAN | NOT NULL, default false. |
@@ -66,7 +66,7 @@ This is the vocabulary spine. Only `learning` rows enter due reviews.
 | `last_review` | DATETIME | Optional UTC timestamp of latest review. |
 | `created_at` | DATETIME | NOT NULL UTC creation timestamp. |
 
-`uq_user_word_lemma` enforces unique `(user_id, lemma)`. Indexes cover `due` and `(user_id, status)`. `is_target`, mastery fields, and implicit-review support are frozen spine fields, but P1a does not implement their later-phase behaviors.
+`uq_user_word_lemma` enforces unique `(user_id, lemma)`. Indexes cover `due` and `(user_id, status)`. P1b story selection reads learning status, due, and mastery. Target toggling, mastery updates, and implicit-review behavior remain later-phase features.
 
 The serialized card is authoritative for FSRS scheduling. `due`, `state`, and `last_review` are denormalized for efficient filtering/serialization and are updated from the library result after every review. Lexidia contains no handwritten SRS mathematics.
 
@@ -83,11 +83,38 @@ The serialized card is authoritative for FSRS scheduling. `due`, `state`, and `l
 
 Indexes cover `reviewed_at` and `(user_word_id, reviewed_at)`. Removing a word deletes its history. UTC-day statistics use review timestamps; the new-card counter groups logs by word and uses each word's first review timestamp, not its creation timestamp.
 
+## `chat_sessions`
+
+Defined by `backend/app/models/chat.py` and migration `20261206_0003_chat.py`.
+
+| Column | Type | Constraints/meaning |
+| --- | --- | --- |
+| `id` | INTEGER | Primary key. |
+| `user_id` | INTEGER | NOT NULL FK to `users.id`, `ON DELETE CASCADE`. |
+| `title` | VARCHAR(200) | NOT NULL; explicit title or first-message-derived title. |
+| `mode` | VARCHAR(16) | NOT NULL; schema permits frozen `free`, `calibration`, `story`, `media` values; P1b creation accepts only `free`. |
+| `created_at` | DATETIME | NOT NULL UTC timestamp. |
+
+Index `ix_chat_sessions_user_created` covers `(user_id, created_at)`. No `character_id` or `media_source_id` exists yet. Session deletion cascades to its messages.
+
+## `chat_messages`
+
+| Column | Type | Constraints/meaning |
+| --- | --- | --- |
+| `id` | INTEGER | Primary key. |
+| `session_id` | INTEGER | NOT NULL FK to `chat_sessions.id`, `ON DELETE CASCADE`. |
+| `role` | VARCHAR(16) | NOT NULL, constrained to `user` or `assistant`. |
+| `content` | TEXT | NOT NULL message body. |
+| `meta` | JSON | NOT NULL object; assistant rows record task, tier, provider, and model. |
+| `created_at` | DATETIME | NOT NULL UTC timestamp. |
+
+Index `ix_chat_messages_session_created` covers `(session_id, created_at)`. The ORM relationship orders by message ID for a stable chronological thread. Successful sends insert the user and assistant messages together; provider failure leaves no partial exchange. All messages remain persisted even though only the latest configured history is sent to the provider.
+
 ## Time and transaction representation
 
 `UTCDateTime` converts aware input to UTC and strips timezone information for SQLite storage, interprets naive input as already UTC, and attaches UTC when reading. Every SQLite connection uses WAL, foreign keys, NORMAL synchronization, a 30,000 ms busy timeout, and `check_same_thread=false`.
 
-Synchronous sessions are request-scoped. Application writes use `write_transaction()`, which issues `BEGIN IMMEDIATE`, allows three jittered lock retries, commits on success, and rolls back on error. Dictionary ingestion uses bounded chunks of 500 records.
+Synchronous sessions are request-scoped. Application writes use `write_transaction()`, which issues `BEGIN IMMEDIATE`, allows three jittered lock retries, commits on success, and rolls back on error. Chat provider calls finish before the atomic exchange write begins, so network activity does not hold a SQLite write lock. Dictionary ingestion uses bounded chunks of 500 records.
 
 ## Migrations and generated state
 
@@ -98,8 +125,9 @@ python scripts/migrate.py --database-url sqlite:///D:/absolute/path/test.db --re
 
 - `20261206_0001`: users.
 - `20261206_0002`: dictionary entries, FTS5 and triggers, user words, review logs, constraints and indexes.
+- `20261206_0003`: chat sessions/messages, role/mode constraints, ownership/session indexes, and cascades; no later-phase columns or tables.
 
-Alembic uses real declarative metadata and `render_as_batch=True`. Tests cover fresh upgrade, repeat upgrade, exact phase schema, FTS triggers, and P0 revision preservation.
+Alembic uses real declarative metadata and `render_as_batch=True`. Tests cover fresh upgrade, repeat upgrade, exact phase schema, FTS triggers, P0/P1a revision preservation, and exact P1b chat columns.
 
 Default database: `data/db/lexidia.db`. Runtime databases, raw datasets, and backups are ignored by Git. `scripts/backup_db.py` uses SQLite's online backup API and verifies `PRAGMA integrity_check`.
 

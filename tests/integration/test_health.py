@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p1a_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the health, dictionary, words, and review API groups are exposed."""
+def test_p1b_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the health, dictionary, words, review, chat, and story groups are exposed."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -38,8 +38,12 @@ def test_p1a_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/review/due",
         "/api/review/stats",
         "/api/review/{word_id}",
+        "/api/chat/sessions",
+        "/api/chat/sessions/{session_id}",
+        "/api/chat/sessions/{session_id}/messages",
+        "/api/stories",
     }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/chat/sessions")
+    missing = client.get("/api/chat/sessions/1/suggestions")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

@@ -1,0 +1,70 @@
+{% extends "layouts/base.html" %}
+{% block title %}Stories · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/stories.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/stories.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Story generator</h1>
+    <p class="page-heading__description">Practice due and low-mastery learning words in a short story. Targets are requested in bold and checked with spaCy; missing words are reported honestly.</p>
+  </div>
+</header>
+<div class="story-layout">
+  <form class="card story-controls" id="story-form">
+    <div class="story-controls__row">
+      <div>
+        <label class="input__label" for="story-genre">Genre</label>
+        <select class="input" id="story-genre">
+          <option value="everyday">Everyday</option>
+          <option value="adventure">Adventure</option>
+          <option value="mystery">Mystery</option>
+          <option value="fantasy">Fantasy</option>
+          <option value="science fiction">Science fiction</option>
+        </select>
+      </div>
+      <div>
+        <label class="input__label" for="story-word-count">Automatic word count</label>
+        <input class="input" id="story-word-count" type="number" min="1" max="30" value="8" required>
+      </div>
+    </div>
+    <fieldset class="story-picker" id="story-picker">
+      <legend>Optional deck picker</legend>
+      <p class="story-picker__hint">Leave every box clear to select due/low-mastery words automatically. Checked words override the automatic count.</p>
+      <div class="loading-state" id="story-picker-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading learning words…</span></div>
+      <p class="text-muted" id="story-picker-empty" hidden>No learning words yet. Add a word from Dictionary or Chat first.</p>
+      <div class="story-picker__error" id="story-picker-error" role="alert" hidden>
+        <span id="story-picker-error-text">Could not load your deck.</span>
+        <button class="button button--secondary" id="story-picker-retry" type="button">Retry</button>
+      </div>
+      <div class="story-picker__list" id="story-picker-list"></div>
+    </fieldset>
+    <button class="button button--primary" id="story-generate" type="submit">Generate story</button>
+  </form>
+  <section class="story-result" aria-label="Generated story">
+    <div class="loading-state" id="story-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Writing and checking targets…</span></div>
+    <div class="card empty-state empty-state--error" id="story-error" role="alert" hidden>
+      <p class="empty-state__description" id="story-error-text">Story generation failed.</p>
+      <button class="button button--secondary" id="story-retry" type="button">Retry generation</button>
+    </div>
+    <div class="card empty-state" id="story-initial">
+      <h2 class="empty-state__title">Your words, one memorable context</h2>
+      <p class="empty-state__description">Choose a genre and generate. Double-click or select words in the result to look them up and save them with story provenance.</p>
+    </div>
+    <article class="card story-output" id="story-result" hidden>
+      <div class="story-output__meta">
+        <span class="chip" id="story-attempts"></span>
+        <span class="text-muted" id="story-validation-summary"></span>
+      </div>
+      <div class="story-output__prose" id="story-output" data-capture-context data-capture-source="story"></div>
+      <section class="story-validation" aria-label="Target validation">
+        <div><h3>Found</h3><div class="story-validation__chips" id="story-found"></div></div>
+        <div><h3>Missing</h3><div class="story-validation__chips" id="story-missing"></div></div>
+      </section>
+      <section class="story-selected" aria-label="Selected learning words">
+        <h3>Selected words</h3>
+        <div class="story-selected__list" id="story-words"></div>
+      </section>
+    </article>
+  </section>
+</div>
+{% endblock %}

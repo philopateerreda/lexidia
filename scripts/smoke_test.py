@@ -37,6 +37,12 @@ P1A_PATHS = {
     "/api/review/stats",
     "/api/review/{word_id}",
 }
+P1B_PATHS = P1A_PATHS | {
+    "/api/chat/sessions",
+    "/api/chat/sessions/{session_id}",
+    "/api/chat/sessions/{session_id}/messages",
+    "/api/stories",
+}
 
 
 def _free_port() -> int:
@@ -236,6 +242,113 @@ def _verify_p1a(client: httpx.Client, base_url: str, process: subprocess.Popen[b
     print("P1a pages, static assets, FTS lookup, vocabulary lifecycle, and FSRS review verified")
 
 
+def _verify_p1b_pages(client: httpx.Client, base_url: str) -> None:
+    for path, landmark in (("/chat", "chat-input"), ("/stories", "story-form")):
+        response = client.get(f"{base_url}{path}")
+        if response.status_code != 200 or landmark not in response.text:
+            raise AssertionError(f"P1b page {path} failed or lacks {landmark}.")
+        if f"?v={APP_VERSION}" not in response.text or "Mock provider" not in response.text:
+            raise AssertionError(f"P1b page {path} lacks versioned assets or the demo badge.")
+    for path in (
+        "/static/js/pages/chat.js",
+        "/static/js/pages/stories.js",
+        "/static/css/pages/chat.css",
+        "/static/css/pages/stories.css",
+    ):
+        if client.get(f"{base_url}{path}").status_code != 200:
+            raise AssertionError(f"P1b static asset unavailable: {path}")
+
+
+def _verify_chat(client: httpx.Client, base_url: str) -> None:
+    sessions = client.get(f"{base_url}/api/chat/sessions")
+    sessions.raise_for_status()
+    if sessions.json() != {"items": []}:
+        raise AssertionError("Isolated smoke database unexpectedly contains chat sessions.")
+    created = client.post(f"{base_url}/api/chat/sessions", json={"mode": "free"})
+    if created.status_code != 201:
+        raise AssertionError(f"Chat session creation failed: {created.text}")
+    session_id = created.json()["id"]
+    exchange = client.post(
+        f"{base_url}/api/chat/sessions/{session_id}/messages",
+        json={"content": "I ate an apple after class."},
+    )
+    exchange.raise_for_status()
+    payload = exchange.json()
+    if (
+        payload["user_message"]["role"] != "user"
+        or payload["assistant_message"]["role"] != "assistant"
+        or payload["assistant_message"]["meta"]["provider"] != "mock"
+        or "apple" not in payload["assistant_message"]["content"]
+    ):
+        raise AssertionError("Mock chat exchange or provider metadata is invalid.")
+    detail = client.get(f"{base_url}/api/chat/sessions/{session_id}")
+    detail.raise_for_status()
+    if len(detail.json()["messages"]) != 2 or detail.json()["message_count"] != 2:
+        raise AssertionError("Chat messages were not persisted in chronological detail.")
+    listed = client.get(f"{base_url}/api/chat/sessions")
+    listed.raise_for_status()
+    if len(listed.json()["items"]) != 1:
+        raise AssertionError("Chat session list did not reflect the created session.")
+    if client.get(f"{base_url}/api/chat/sessions/9999").status_code != 404:
+        raise AssertionError("Unknown chat session did not return 404.")
+
+
+def _verify_story(client: httpx.Client, base_url: str) -> None:
+    word_ids = []
+    for lemma in ("apple", "take off"):
+        added = client.post(f"{base_url}/api/words", json={"lemma": lemma, "source": "manual"})
+        added.raise_for_status()
+        word_ids.append(added.json()["word"]["id"])
+    generated = client.post(f"{base_url}/api/stories", json={"genre": "adventure", "word_count": 2})
+    generated.raise_for_status()
+    payload = generated.json()
+    if (
+        set(payload["found"]) != {"apple", "take off"}
+        or payload["missing"]
+        or payload["attempts"] != 1
+        or "**apple**" not in payload["story"]
+        or "**take off**" not in payload["story"]
+        or len(payload["words"]) != 2
+    ):
+        raise AssertionError(f"Marked story generation/NLP validation failed: {payload!r}")
+    explicit = client.post(
+        f"{base_url}/api/stories",
+        json={"genre": "mystery", "word_count": 1, "word_ids": list(reversed(word_ids))},
+    )
+    explicit.raise_for_status()
+    if [word["id"] for word in explicit.json()["words"]] != list(reversed(word_ids)):
+        raise AssertionError("Explicit story word selection did not preserve order.")
+
+
+def _verify_p1b(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P1B_PATHS:
+        raise AssertionError("P1b OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    future = (
+        "/dev/styleguide",
+        "/api/chat/sessions/1/suggestions",
+        "/api/calibration/1/submit",
+        "/api/media",
+        "/calibration",
+        "/media",
+        "/characters",
+    )
+    for path in future:
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P1b route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P1b old/new pages, chat persistence, marked stories, APIs, and future 404s verified")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -255,7 +368,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase == "P1a":
+        if phase in {"P1a", "P1b"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -274,7 +387,8 @@ def _run_smoke(phase: str) -> None:
             )
             try:
                 with httpx.Client(timeout=5.0) as client:
-                    verifier = _verify_p1a if phase == "P1a" else _verify_p0
+                    verifiers = {"P0": _verify_p0, "P1a": _verify_p1a, "P1b": _verify_p1b}
+                    verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
             finally:
                 _stop(process)
@@ -289,7 +403,7 @@ def _run_smoke(phase: str) -> None:
 def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", required=True, choices=("P0", "P1a"))
+    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b"))
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
     print(f"Smoke {arguments.phase}: PASS")

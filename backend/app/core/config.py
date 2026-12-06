@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = Field(default=5, ge=1)
     YOUGLISH_ENABLED: bool = True
     DAILY_NEW_CARD_LIMIT: int = Field(default=20, ge=1, le=500)
+    CHAT_HISTORY_MESSAGES: int = Field(default=20, ge=2, le=100)
 
     @model_validator(mode="after")
     def default_model_tiers(self) -> Self:

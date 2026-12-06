@@ -47,6 +47,11 @@
   --filter-word-min: 140px;
   --word-status-min: 120px;
   --styleguide-item-min: 160px;
+  --chat-sessions-w: 220px;
+  --chat-thread-min: 240px;
+  --composer-max-h: 180px;
+  --story-picker-max-h: 320px;
+  --story-output-min: 180px;
 }
 
 :root[data-theme="dark"] {

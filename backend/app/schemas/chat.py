@@ -1,0 +1,60 @@
+"""Typed chat session, message, history, and provider-response contracts."""
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class ChatSessionCreate(BaseModel):
+    """Validate the only conversation mode implemented in P1b."""
+
+    title: str | None = Field(default=None, max_length=200)
+    mode: Literal["free"] = "free"
+
+
+class ChatMessageCreate(BaseModel):
+    """Validate one non-empty learner message with a bounded prompt size."""
+
+    content: str = Field(min_length=1, max_length=8000)
+
+
+class ChatMessageResponse(BaseModel):
+    """Serialize one persisted chat message and task metadata."""
+
+    id: int
+    session_id: int
+    role: Literal["user", "assistant"]
+    content: str
+    meta: dict[str, Any]
+    created_at: datetime
+
+
+class ChatSessionSummary(BaseModel):
+    """Summarize an owned conversation for lists and page headings."""
+
+    id: int
+    title: str
+    mode: str
+    created_at: datetime
+    message_count: int
+
+
+class ChatSessionListResponse(BaseModel):
+    """Return newest-first owned chat sessions."""
+
+    items: list[ChatSessionSummary]
+
+
+class ChatSessionDetail(ChatSessionSummary):
+    """Return a conversation with its complete chronological persisted thread."""
+
+    messages: list[ChatMessageResponse]
+
+
+class ChatMessageExchange(BaseModel):
+    """Return both atomically persisted messages after a successful completion."""
+
+    session: ChatSessionSummary
+    user_message: ChatMessageResponse
+    assistant_message: ChatMessageResponse

@@ -1,4 +1,4 @@
-"""FastAPI application factory, lifespan, mounts, and P1a route registration."""
+"""FastAPI application factory, lifespan, mounts, and P1b route registration."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -9,14 +9,19 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import backend.app.core.database as database
+from backend.app.api.routes.chat import router as chat_router
 from backend.app.api.routes.dictionary import router as dictionary_router
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.review import router as review_router
+from backend.app.api.routes.stories import router as stories_router
 from backend.app.api.routes.words import router as words_router
 from backend.app.core.config import PROJECT_ROOT, Settings, get_settings
 from backend.app.core.constants import APP_VERSION
 from backend.app.core.errors import register_exception_handlers
 from backend.app.core.logging import configure_logging
+from backend.app.llm.providers.base import LLMProvider
+from backend.app.llm.providers.factory import create_llm_provider
+from backend.app.llm.service import LLMService
 from backend.app.nlp.engine import is_nlp_loaded, preload_nlp
 from backend.app.services.system.bootstrap import ensure_default_user
 from backend.app.web.pages import router as web_router
@@ -45,8 +50,8 @@ def _frontend_directories() -> tuple[Path, Path]:
     return static, templates
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build an isolated configured FastAPI application with P1a capabilities."""
+def create_app(settings: Settings | None = None, provider: LLMProvider | None = None) -> FastAPI:
+    """Build an isolated configured FastAPI application with P1b capabilities."""
     active_settings = settings or get_settings()
     configure_logging()
     database.configure_database(active_settings.DATABASE_URL)
@@ -56,6 +61,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_lifespan,
     )
     application.state.settings = active_settings
+    application.state.llm_service = LLMService(
+        provider or create_llm_provider(active_settings), active_settings
+    )
     application.state.spacy_model_loaded = is_nlp_loaded()
     static_dir, template_dir = _frontend_directories()
     application.state.templates = Jinja2Templates(directory=str(template_dir))
@@ -69,6 +77,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(dictionary_router)
     application.include_router(words_router)
     application.include_router(review_router)
+    application.include_router(chat_router)
+    application.include_router(stories_router)
     application.include_router(web_router)
     if active_settings.ENV == "dev":
         application.include_router(styleguide_router)

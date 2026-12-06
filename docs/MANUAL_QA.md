@@ -1,6 +1,40 @@
 # Manual QA
 
-These checks supplement the automated P1a gate and subprocess smoke test. Commands run from the repository root in PowerShell. Automated verification must use `scripts/smoke_test.py`, which owns its server; only the explicitly interactive section below uses the development launcher.
+These checks supplement the automated P1b gate and subprocess smoke test. Commands run from the repository root in PowerShell. Automated verification must use `scripts/smoke_test.py`, which owns its server; only the explicitly interactive section below uses the development launcher.
+
+## Executed P1b verification
+
+The following checks were actually run on 2026-12-06 with Python 3.11.9 on Windows:
+
+```powershell
+python scripts/migrate.py
+python scripts/check_gate.py --phase P1b
+python scripts/smoke_test.py --phase P1b
+```
+
+Observed final gate result:
+
+```text
+Static gate: 0 violation(s)
+All checks passed!
+123 files already formatted
+90 passed, 1 warning in 15.95s
+Gate P1b: PASS
+```
+
+The warning is the visible upstream Starlette test-client deprecation warning; it is not filtered. Every JavaScript module also passed `node --check` with no output.
+
+Observed smoke result:
+
+```text
+{"llm_provider": "mock", "spacy_model_loaded": true, "status": "ok", "version": "0.1.0"}
+P1b old/new pages, chat persistence, marked stories, APIs, and future 404s verified
+Smoke P1b: PASS
+```
+
+The bounded subprocess smoke run exercised `/`, all five pages, old/new assets, exact OpenAPI paths, dictionary/FSRS regression flows, chat list/create/message/detail and unknown-session 404, automatic and explicit story generation, marked targets and NLP results, selected-word data, and later-route 404s. It used a temporary database and free loopback port, terminated Uvicorn, and removed its temporary directory.
+
+The real local migration reached `20261206_0003`; direct inspection confirmed 2,000 preserved definitions, empty new chat tables, and `integrity_check=ok`. Provider transport/error tests used `httpx.MockTransport`; no live external LLM or credential was used.
 
 ## Executed P1a verification
 
@@ -46,7 +80,7 @@ The smoke run exercised `/`, Dictionary/Review/Words HTML, static assets, exact 
 
 1. Create `.venv`, install `requirements-dev.txt`, copy `.env.example` to `.env`, and retain `LLM_PROVIDER=mock`.
 2. Run `python scripts/setup_nlp_data.py` twice. Expect spaCy `en_core_web_md`, WordNet, and cmudict verification with no unnecessary second model installation.
-3. Use a disposable `DATABASE_URL` and run `python scripts/migrate.py` twice. Expect head `20261206_0002` and no duplicate migration effects.
+3. Use a disposable `DATABASE_URL` and run `python scripts/migrate.py` twice. Expect head `20261206_0003` and no duplicate migration effects.
 4. Inspect application connection pragmas: foreign keys `1`, busy timeout `30000`, journal mode `wal`, synchronous mode `NORMAL`.
 5. Run the starter builder twice. Expect real definitions on the first empty build and `starter_inserted=0` on the repeat. Never treat generated database files as commit content.
 
@@ -101,7 +135,22 @@ Start `python scripts/run_dev.py --no-reload` interactively and open `http://127
 - Filter by text and each status; page through enough seeded words and verify Previous/Next boundaries.
 - Change status with the select, use Ignore, and confirm due-queue changes. Remove a disposable word and confirm its row and review history disappear.
 - Confirm `/dev/styleguide` is 404 with `ENV=test` and renders every component with `ENV=dev`; exercise its dialog and toast.
-- Confirm no Chat/Story/other unimplemented navigation links are visible.
+- Confirm Chat and Stories navigate to implemented pages and no calibration/media/suggestion/character links are visible.
+
+### Chat
+
+- Create several sessions, reload, and confirm newest-first summaries, message counts, selected state, complete thread, and first-message-derived title.
+- Send with Enter, insert a newline with Shift+Enter, and confirm IME composition does not send. Check the auto-growing bounded textarea, typing indicator, and disabled duplicate submission.
+- Force a provider failure; confirm a visible error and Retry, retained composer text, and no partial exchange. Retry successfully and confirm exactly one persisted user/assistant pair.
+- Verify long conversations still load completely. Double-click/select text in a message, add it, and confirm the saved source is `chat`, source reference is the message ID, and context contains only the message sentence rather than the role label.
+- Inspect rendered `**marked**` text and try markup-like input; confirm only escaped marked rendering is possible.
+
+### Stories
+
+- Generate with an empty learning deck and confirm honest validation feedback. Add learning words, generate automatically, and confirm due/low-mastery selection, requested genre/count, loading state, and selected-word details.
+- Choose explicit picker IDs in a deliberate order and confirm the response uses only those owned learning words. Try unknown/known/ignored IDs through the API and confirm 422 responses.
+- Confirm marked output is capture-able, found/missing chips match the returned prose, and `attempts=2` is shown after correction without hiding unresolved targets.
+- Double-click/select output text, add it, and confirm source `story`, sentence context, and optional source reference behavior. Force provider/JSON failure and confirm Retry does not fabricate a story.
 
 Stop the interactive server with Ctrl+C when finished.
 

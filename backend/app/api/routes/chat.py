@@ -1,0 +1,55 @@
+"""Local-user chat session, detail, and synchronous message routes."""
+
+from fastapi import APIRouter, Request
+from fastapi import status as http_status
+
+from backend.app.core.deps import CurrentUserDep, SessionDep
+from backend.app.schemas.chat import (
+    ChatMessageCreate,
+    ChatMessageExchange,
+    ChatSessionCreate,
+    ChatSessionDetail,
+    ChatSessionListResponse,
+)
+from backend.app.services.chat.service import (
+    create_chat_session,
+    get_chat_session,
+    list_chat_sessions,
+    send_chat_message,
+)
+
+router = APIRouter(prefix="/api/chat/sessions", tags=["chat"])
+
+
+@router.post("", response_model=ChatSessionDetail, status_code=http_status.HTTP_201_CREATED)
+def create(
+    session: SessionDep, user: CurrentUserDep, payload: ChatSessionCreate
+) -> ChatSessionDetail:
+    """Create an empty free-chat session owned by local user ID 1."""
+    return create_chat_session(session, payload, user.id)
+
+
+@router.get("", response_model=ChatSessionListResponse)
+def index(session: SessionDep, user: CurrentUserDep) -> ChatSessionListResponse:
+    """List owned conversations newest-first."""
+    return list_chat_sessions(session, user.id)
+
+
+@router.get("/{session_id}", response_model=ChatSessionDetail)
+def detail(session: SessionDep, user: CurrentUserDep, session_id: int) -> ChatSessionDetail:
+    """Return one owned conversation and its chronological messages."""
+    return get_chat_session(session, session_id, user.id)
+
+
+@router.post("/{session_id}/messages", response_model=ChatMessageExchange)
+def message(
+    session: SessionDep,
+    user: CurrentUserDep,
+    request: Request,
+    session_id: int,
+    payload: ChatMessageCreate,
+) -> ChatMessageExchange:
+    """Generate and atomically persist a user/assistant exchange."""
+    return send_chat_message(
+        session, session_id, payload.content, request.app.state.llm_service, user.id
+    )

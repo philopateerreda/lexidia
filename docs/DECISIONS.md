@@ -79,3 +79,19 @@ The UTC-day new-card allowance groups review logs by learner word and finds each
 ## D018: Make phase smoke coverage exercise a real isolated vertical flow
 
 The P1a smoke test seeds a temporary migrated dictionary, starts and always terminates its own Uvicorn subprocess, and checks real HTTP pages/assets plus the complete dictionary-to-deck-to-review-to-delete flow. It verifies exact OpenAPI scope and future-route absence rather than treating import-time or template-only checks as sufficient. Interactive visual/browser checks remain separately documented when no browser runner is available.
+
+## D019: Keep LLM access synchronous, tiered, and sanitized
+
+P1b uses the frozen synchronous `LLMProvider.chat(...)` interface. The OpenAI-compatible implementation uses `httpx.Client`; no provider is implicitly substituted after failure. Fast/smart model names default independently to `LLM_MODEL`, while URL, key, timeout, and maximum tokens remain Settings. Timeout, transport, HTTP-status, and malformed-response failures become stable `ExternalServiceError` messages without response bodies or credentials. Tests inject `httpx.MockTransport`, and normal development remains deterministic with the offline mock.
+
+## D020: Separate JSON repair from story correction
+
+Structured completion receives exactly one repair request after either malformed JSON or Pydantic schema failure. Provider/transport failures are not repairable parse errors. Story generation adds a separate, single correction request only when real NLP validation finds missing targets; therefore one story can require at most the initial JSON repair plus one correction, never an unbounded per-word loop. Final `found`/`missing` are recomputed from the prose actually returned.
+
+## D021: Do not hold SQLite write locks during provider calls
+
+Chat loads its owned session/history and completes the provider request before beginning the atomic user/assistant write. The request-scoped read transaction is closed before `BEGIN IMMEDIATE`, then ownership is checked again inside the write transaction. Provider failure leaves no orphan learner message. Full history stays in SQLite, but outbound messages retain the system instruction and newest `CHAT_HISTORY_MESSAGES` entries only.
+
+## D022: Preserve capture provenance without expanding HTML trust
+
+Chat and story output continues through escaped `renderMarked()`; all other dynamic content uses text nodes. Word capture supplies the containing message/story sentence, `chat` or `story` source, and optional source reference ID to the shared modal and Add request. Chat capture context is attached to the message body rather than its role label. Story responses are intentionally not persisted in P1b, and no later-phase table/column is introduced for provenance.

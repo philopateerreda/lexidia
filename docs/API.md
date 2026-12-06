@@ -2,11 +2,11 @@
 
 ## Scope and conventions
 
-P1a exposes health, dictionary, learner vocabulary, and review APIs. The default base URL is `http://127.0.0.1:8000`. Handlers are synchronous, routes perform validation and one service call, and responses use typed Pydantic schemas.
+P1b exposes health, dictionary, learner vocabulary, review, chat, and story APIs. The default base URL is `http://127.0.0.1:8000`. Handlers are synchronous, routes perform validation and one service call, and responses use typed Pydantic schemas.
 
-There is no authentication: this is an unauthenticated local, single-user application and every learner operation uses local user ID `1`. Keep the server bound to loopback. Chat, story, calibration, media, suggestion, and other later-phase routes are not present.
+There is no authentication: this is an unauthenticated local, single-user application and every learner operation uses local user ID `1`. Keep the server bound to loopback. Calibration, media, suggestions, characters, and other later-phase routes are not present.
 
-FastAPI also serves `GET /openapi.json`, `GET /docs`, and `GET /redoc`. The P1a OpenAPI `paths` object contains exactly the ten application paths documented below.
+FastAPI also serves `GET /openapi.json`, `GET /docs`, and `GET /redoc`. The P1b OpenAPI `paths` object contains exactly the fourteen application paths documented below.
 
 ## Health
 
@@ -83,7 +83,7 @@ Creates a learning word with a real serialized FSRS card due immediately. The le
 }
 ```
 
-Only `lemma` is required. `dictionary_entry_id`, `pos`, `source_ref_id`, and `context_sentence` are optional. Accepted source values are `chat`, `story`, `calibration`, `srt`, and `manual`; P1a itself creates manual entries.
+Only `lemma` is required. `dictionary_entry_id`, `pos`, `source_ref_id`, and `context_sentence` are optional. Accepted source values are `chat`, `story`, `calibration`, `srt`, and `manual`; manual additions and P1b chat/story word capture use their corresponding provenance values.
 
 Response: `201 Created` with `word` and `created`. Repeating an existing normalized lemma is idempotent: it returns the existing word with `created=false` and does not reset its schedule. An unknown dictionary ID returns 404.
 
@@ -134,6 +134,57 @@ Returns:
 
 `DAILY_NEW_CARD_LIMIT` defaults to 20 and is configurable through Settings.
 
+## Chat
+
+P1b implements free chat only. The default provider is the deterministic offline mock; `LLM_PROVIDER=openai_compatible` selects the synchronous OpenAI-compatible client configured by `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_FAST_MODEL`, `LLM_SMART_MODEL`, `LLM_TIMEOUT_SECONDS`, and `LLM_MAX_TOKENS`. Both model tiers default to `LLM_MODEL` when unset.
+
+### `POST /api/chat/sessions`
+
+Creates an owned empty conversation. Body:
+
+```json
+{
+  "title": "Practice",
+  "mode": "free"
+}
+```
+
+Both fields are optional; the title defaults to `New conversation` and only `mode=free` is accepted. Response: `201 Created` with session `id`, `title`, `mode`, `created_at`, `message_count=0`, and an empty `messages` list.
+
+### `GET /api/chat/sessions`
+
+Returns `items`, newest first. Every summary includes `message_count`; no message bodies are included in this list.
+
+### `GET /api/chat/sessions/{session_id}`
+
+Returns one owned session with its complete chronological persisted `messages`. Each message contains `id`, `session_id`, `role` (`user` or `assistant`), `content`, JSON `meta`, and `created_at`. Missing or unowned sessions return 404.
+
+### `POST /api/chat/sessions/{session_id}/messages`
+
+Body: `{"content":"How can I practice this word?"}`. Content is trimmed and must contain 1–8,000 visible characters. The prompt builder retains the system instruction and latest configured history (`CHAT_HISTORY_MESSAGES=20` by default), while delimiting learner-controlled current and historical text as untrusted. The database retains the complete conversation even when outbound history is capped.
+
+The fast-tier provider is called before the SQLite write transaction. On success, the user and assistant messages are persisted atomically and returned as `session`, `user_message`, and `assistant_message`. Assistant metadata records `task`, `tier`, `provider`, and `model`. The first exchange replaces an untouched `New conversation` title with up to 80 characters of the learner message. Provider failures return a sanitized 503 and persist neither half of the exchange.
+
+## Stories
+
+### `POST /api/stories`
+
+Generates one marked story from the learner's vocabulary spine:
+
+```json
+{
+  "genre": "mystery",
+  "word_count": 8,
+  "word_ids": [12, 7]
+}
+```
+
+`genre` is required, trimmed, nonblank, and at most 60 characters. `word_count` defaults to 8 and accepts 1–30. If nonempty `word_ids` is supplied, those owned **learning** words are used in request order with duplicates removed; invalid, unknown, known, or ignored selections are rejected. Otherwise the service selects due and then low-mastery learning words. An empty learning deck returns 422.
+
+The smart-tier provider must return Pydantic-validated JSON containing `story` and mark targets as `**word**`. Malformed or schema-invalid JSON receives exactly one JSON repair request. spaCy lemmas and one-to-three-token n-grams validate actual target occurrences; if any are absent, one story-correction request is issued and the final text is validated again.
+
+Response fields are `story`, `genre`, `words` (selected typed word objects), `found`, `missing`, and `attempts` (1 or 2). `found` and `missing` describe the returned story, not merely the requested prompt, so unresolved targets are reported honestly. Provider/structured-output failures return a sanitized 503.
+
 ## Server-rendered pages
 
 These routes are excluded from OpenAPI:
@@ -144,6 +195,8 @@ These routes are excluded from OpenAPI:
 | `GET /dictionary` | Live search and shared word modal. |
 | `GET /review` | Cloze review, Space reveal, 1–4 rating, intervals and progress. |
 | `GET /words` | Search/filter/paginate and lifecycle controls. |
+| `GET /chat` | Session management, persisted thread, keyboard composer, retry states, and safe word capture. |
+| `GET /stories` | Genre/count/optional deck picker, marked output, target validation, and word capture. |
 | `GET /dev/styleguide` | Design-system reference only when `ENV=dev`; otherwise 404. |
 
 Static assets are served below `/static/` and HTML references include `?v=0.1.0`.

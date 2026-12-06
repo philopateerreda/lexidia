@@ -4,6 +4,8 @@ import { showToast } from "./toast.js";
 
 let currentLookup = null;
 let currentContext = "";
+let currentSource = "manual";
+let currentSourceRefId = null;
 
 function chip(text, accent = false) {
   return makeElement("span", { className: `chip${accent ? " chip--accent" : ""}`, text });
@@ -69,10 +71,12 @@ function renderLookup(payload) {
   setView("content");
 }
 
-export async function openWordModal(word, context = "") {
+export async function openWordModal(word, context = "", options = {}) {
   const dialog = byId("word-modal");
   currentLookup = null;
   currentContext = context;
+  currentSource = options.source || "manual";
+  currentSourceRefId = options.sourceRefId || null;
   byId("word-modal-title").textContent = word;
   byId("word-modal-add").disabled = true;
   byId("word-modal-deck-status").textContent = "";
@@ -99,6 +103,8 @@ async function addCurrentWord() {
       dictionary_entry_id: first?.id,
       pos: first?.pos,
       context_sentence: currentContext || first?.example_sentence,
+      source: currentSource,
+      source_ref_id: currentSourceRefId,
     });
     currentLookup.in_deck = true;
     currentLookup.user_word_id = payload.word.id;
@@ -118,8 +124,9 @@ function initializeWordModal() {
   byId("word-modal-close").addEventListener("click", () => dialog.close());
   byId("word-modal-add").addEventListener("click", addCurrentWord);
   byId("word-modal-retry").addEventListener("click", () => {
-    if (currentLookup?.query) openWordModal(currentLookup.query, currentContext);
-    else openWordModal(byId("word-modal-title").textContent, currentContext);
+    const options = { source: currentSource, sourceRefId: currentSourceRefId };
+    if (currentLookup?.query) openWordModal(currentLookup.query, currentContext, options);
+    else openWordModal(byId("word-modal-title").textContent, currentContext, options);
   });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();

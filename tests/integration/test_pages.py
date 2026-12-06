@@ -1,4 +1,4 @@
-"""Server-rendered P1a pages, versioned assets, and dev-only styleguide."""
+"""Server-rendered P1b pages, versioned assets, and dev-only styleguide."""
 
 from fastapi.testclient import TestClient
 
@@ -8,7 +8,7 @@ from backend.app.main import create_app
 from scripts.migrate import upgrade
 
 
-def test_p1a_pages_and_assets(client: TestClient) -> None:
+def test_p1b_pages_and_assets(client: TestClient) -> None:
     """Every implemented page renders its workflow landmark and safe shell."""
     root = client.get("/", follow_redirects=False)
     assert root.status_code == 307
@@ -17,6 +17,8 @@ def test_p1a_pages_and_assets(client: TestClient) -> None:
         ("/dictionary", 'id="dictionary-query"'),
         ("/review", 'id="review-reveal"'),
         ("/words", 'id="words-query"'),
+        ("/chat", 'id="chat-input"'),
+        ("/stories", 'id="story-form"'),
     ):
         response = client.get(path)
         assert response.status_code == 200
@@ -25,13 +27,17 @@ def test_p1a_pages_and_assets(client: TestClient) -> None:
         assert "Mock provider" in response.text
         assert f"/static/js/core/shell.js?v={APP_VERSION}" in response.text
         assert response.text.count("<script>") == 1
-        assert 'href="/chat"' not in response.text
-        assert 'href="/stories"' not in response.text
+        assert 'href="/calibration"' not in response.text
+        assert 'href="/media"' not in response.text
     for asset in (
         "/static/css/base/tokens.css",
         "/static/css/components/modal.css",
         "/static/js/components/wordCapture.js",
         "/static/js/pages/review.js",
+        "/static/js/pages/chat.js",
+        "/static/js/pages/stories.js",
+        "/static/css/pages/chat.css",
+        "/static/css/pages/stories.css",
     ):
         assert client.get(asset).status_code == 200
 
