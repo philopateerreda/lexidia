@@ -1,0 +1,34 @@
+{% extends "layouts/base.html" %}
+{% block title %}Dictionary · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/dictionary.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/dictionary.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Dictionary</h1>
+    <p class="page-heading__description">Search real English definitions, pronunciation, CEFR labels, frequency, and collocations. Double-click any word to open it here.</p>
+  </div>
+</header>
+<section aria-label="Dictionary search">
+  <div class="dictionary__search">
+    <svg class="dictionary__search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+    <label class="input__label" for="dictionary-query">Search a word or phrase</label>
+    <input class="input input__search" id="dictionary-query" type="search" placeholder="Try “run” or “pick up”" autocomplete="off" maxlength="100" autofocus>
+    <p class="dictionary__hint">Results update as you type. Select a result to see every stored definition.</p>
+  </div>
+  <div class="loading-state" id="dictionary-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Searching dictionary…</span></div>
+  <div class="card empty-state" id="dictionary-initial">
+    <h2 class="empty-state__title">What would you like to understand?</h2>
+    <p class="empty-state__description">Start with a word you noticed in a book, film, or conversation.</p>
+  </div>
+  <div class="card empty-state" id="dictionary-empty" hidden>
+    <h2 class="empty-state__title">No matching definitions</h2>
+    <p class="empty-state__description">Try a shorter prefix, the base form of the word, or a two-to-three-word phrase.</p>
+  </div>
+  <div class="card empty-state empty-state--error" id="dictionary-error" role="alert" hidden>
+    <p class="empty-state__description" id="dictionary-error-text">Dictionary search is unavailable.</p>
+    <button class="button button--secondary" id="dictionary-retry" type="button">Try again</button>
+  </div>
+  <ol class="dictionary__results" id="dictionary-results" aria-live="polite"></ol>
+</section>
+{% endblock %}

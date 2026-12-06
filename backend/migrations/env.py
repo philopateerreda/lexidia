@@ -5,11 +5,13 @@ from sqlalchemy import engine_from_config, pool
 
 from backend.app.core.config import get_settings
 from backend.app.models.base import Base
+from backend.app.models.dictionary import DictionaryEntry
 from backend.app.models.user import User
+from backend.app.models.word import ReviewLog, UserWord
 
 config = context.config
 target_metadata = Base.metadata
-_MODELS = (User,)
+_MODELS = (User, DictionaryEntry, UserWord, ReviewLog)
 
 
 def run_migrations_offline() -> None:

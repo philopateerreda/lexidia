@@ -17,3 +17,7 @@ def get_current_user(session: Annotated[Session, Depends(get_session)]) -> User:
     if user is None:
         raise NotFoundError("The default local user has not been initialized.")
     return user
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+CurrentUserDep = Annotated[User, Depends(get_current_user)]

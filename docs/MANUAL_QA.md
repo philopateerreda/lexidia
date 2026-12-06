@@ -1,93 +1,115 @@
 # Manual QA
 
-These checks supplement, but do not replace, the automated P0 gate and subprocess smoke test. Run commands from the repository root in PowerShell. Do not run a foreground server as part of automated verification; the manual launch below is explicitly interactive.
+These checks supplement the automated P1a gate and subprocess smoke test. Commands run from the repository root in PowerShell. Automated verification must use `scripts/smoke_test.py`, which owns its server; only the explicitly interactive section below uses the development launcher.
 
-## 1. Clean setup and configuration
+## Executed P1a verification
+
+The following checks were actually run on 2026-12-06 with Python 3.11.9 on Windows:
+
+```powershell
+python scripts/build_starter_dictionary.py
+python scripts/check_gate.py --phase P1a
+python scripts/smoke_test.py --phase P1a
+```
+
+Observed starter output:
+
+```text
+Dictionary ready: raw_files=0 starter_inserted=0 total_definitions=2000
+```
+
+This was an idempotent rebuild against the already populated local database. Direct SQLite inspection returned 2,000 definitions, 2,000 distinct lemmas, 2,000 approximate-CEFR starter rows, FTS matches for `learning`, migration `20261206_0002`, and `integrity_check=ok`.
+
+Observed gate result:
+
+```text
+Static gate: 0 violation(s)
+All checks passed!
+95 files already formatted
+52 passed, 1 warning in 10.74s
+Gate P1a: PASS
+```
+
+The warning is the visible upstream Starlette test-client deprecation warning; it is not filtered. All JavaScript modules also passed `node --check`. Node was used only as a syntax checker, not as a frontend dependency or bundler.
+
+Observed smoke result:
+
+```text
+{"llm_provider": "mock", "spacy_model_loaded": true, "status": "ok", "version": "0.1.0"}
+P1a pages, static assets, FTS lookup, vocabulary lifecycle, and FSRS review verified
+Smoke P1a: PASS
+```
+
+The smoke run exercised `/`, Dictionary/Review/Words HTML, static assets, exact OpenAPI paths, FTS search, `apples` -> `apple` lookup, phrase lookup, idempotent word creation, filtered listing, four real FSRS previews, a Good review, status/ignore/remove operations, cascaded counters, and 404s for dev-only/future routes. It used a temporary database and free loopback port, terminated Uvicorn, and removed its temporary directory.
+
+## 1. Clean setup and migration
 
 1. Create `.venv`, install `requirements-dev.txt`, copy `.env.example` to `.env`, and retain `LLM_PROVIDER=mock`.
-2. Run `python scripts/setup_nlp_data.py` twice.
-3. Expected both times: spaCy `en_core_web_md` loads with vector dimension 300, WordNet returns synsets for `learning`, and cmudict reports pronunciation data. The second run performs no unnecessary model installation.
-4. Confirm `.env` is ignored and no API key is printed or committed.
+2. Run `python scripts/setup_nlp_data.py` twice. Expect spaCy `en_core_web_md`, WordNet, and cmudict verification with no unnecessary second model installation.
+3. Use a disposable `DATABASE_URL` and run `python scripts/migrate.py` twice. Expect head `20261206_0002` and no duplicate migration effects.
+4. Inspect application connection pragmas: foreign keys `1`, busy timeout `30000`, journal mode `wal`, synchronous mode `NORMAL`.
+5. Run the starter builder twice. Expect real definitions on the first empty build and `starter_inserted=0` on the repeat. Never treat generated database files as commit content.
 
-## 2. Migration and default user
+## 2. Import checks on copies or disposable databases
 
-1. Remove or rename only a disposable test database, not a database containing needed data.
-2. Set `DATABASE_URL` to that file and run `python scripts/migrate.py` twice.
-3. Inspect it with SQLite. Expected tables: `users` and `alembic_version`; revision: `20261206_0001`.
-4. Run the smoke test or interactively launch the app, then inspect `users`. Expected exactly one default row with `id=1`, `username=local`, and a non-null `created_at` after startup. Repeated startup must not duplicate it.
-5. Confirm `PRAGMA foreign_keys` is `1`, `PRAGMA busy_timeout` is `30000`, journal mode is `wal`, and synchronous mode is `NORMAL` on an application connection.
-
-## 3. Interactive HTTP checks
-
-Run `python scripts/run_dev.py --no-reload` interactively, then use another terminal:
+Use small known fixtures before large third-party datasets:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/health
-Invoke-WebRequest http://127.0.0.1:8000/docs
-Invoke-WebRequest http://127.0.0.1:8000/openapi.json
+python scripts/import_dictionary.py tests\fixtures\dictionary\oxford.csv --format oxford
+python scripts/import_dictionary.py tests\fixtures\dictionary\kaikki.jsonl --format kaikki
+python scripts/import_dictionary.py tests\fixtures\dictionary\generic.csv --format generic
+python scripts/import_dictionary.py tests\fixtures\dictionary\opted.csv --format opted
+python scripts/enrich_cefr.py tests\fixtures\dictionary\cefr.csv
+python scripts/enrich_ipa.py tests\fixtures\dictionary\ipa.csv
 ```
 
-Expected health payload:
+Run each definition import twice and compare row counts. Expected: trimming, source detection, malformed-row handling, deduplication, real Zipf values, and working FTS search. Gzip behavior is covered by automated tests. Confirm CEFR/IPA enrichment changes only existing matching rows and remains idempotent. Back up any valued database first.
 
-```json
-{"status":"ok","version":"0.1.0","llm_provider":"mock","spacy_model_loaded":true}
-```
+## 3. Interactive browser checklist — not exercised in this phase run
 
-Expected OpenAPI application paths: only `/api/health`. Swagger UI loads. `/` and `/api/dictionary/search` return 404 with the standard error envelope. Stop the interactive server with Ctrl+C when finished.
+No built-in browser automation tool was available in the implementation session. Server-rendered HTML, module integrity, JavaScript syntax, APIs, and static interaction contracts were verified, but the following visual/browser behaviors remain **unverified** until a person or browser runner performs them.
 
-## 4. Automated subprocess smoke test
+Start `python scripts/run_dev.py --no-reload` interactively and open `http://127.0.0.1:8000/dictionary`.
 
-```powershell
-python scripts/smoke_test.py --phase P0
-```
+### Shell and theme
 
-Expected final line: `Smoke P0: PASS`. The script selects a free port, uses a temporary database and mock provider, preloads real spaCy, checks health/OpenAPI/docs and future-route absence, then terminates the server and removes temporary files. Confirm no Uvicorn process remains if diagnosing an interruption.
+- Confirm the 248px sidebar, centered content, mock-provider badge, and live Review due badge.
+- Toggle light/dark mode, reload, and confirm the selected theme is restored without a light/dark flash.
+- Resize to 799px and then 360px. Confirm the top bar/menu appears, the backdrop and Escape close navigation, focus is visible, and no horizontal page overflow occurs.
+- Navigate with Tab/Shift+Tab and activate controls with Enter/Space. Confirm accessible names on icon buttons.
+- Enable reduced motion at OS/browser level and confirm animations are effectively disabled.
 
-## 5. NLP behavior
+### Dictionary and capture
 
-Use the real model, not a mock pipeline:
+- Type a prefix and confirm debounced loading/results, exact/prefix ranking, and an honest empty state.
+- Disconnect or otherwise force a request failure and confirm the error state and Retry control.
+- Open a result; inspect POS, IPA, CEFR/`Approx.` label, definitions, examples, and collocations.
+- Add the word, confirm the button changes to In deck and the Review due count updates. Repeat lookup and confirm no duplicate is created.
+- Double-click a word inside a definition and confirm recursive lookup. Select a two-to-three-word phrase and confirm the floating Look up chip and saved context.
+- Test a missing word; confirm no definition is fabricated. Close the dialog with its button, backdrop, and Escape.
 
-```powershell
-.\.venv\Scripts\python.exe -c "from backend.app.nlp.analyzer import TextAnalyzer; r=TextAnalyzer().analyze('The cats were chasing mice. The cat slept.'); print(r)"
-```
+### Review
 
-Check that output contains cleaned sentences, lowercase lemmas, POS labels, counts, observed forms, context, and numeric Zipf frequencies. Stop words, punctuation, numbers, non-alphabetic tokens, excluded entities/proper auxiliaries, and tokens below the minimum length should not become candidates. This is an inspection aid, not a replacement for unit assertions.
+- Add a fresh learning word, open Review, and confirm its context hides the target before reveal.
+- Press Space; confirm definition/metadata and all four interval buttons appear.
+- Press keys 1, 2, 3, and 4 on separate suitable cards; confirm exactly one request per key, progress updates, and the next card/empty state appears.
+- Confirm known, ignored, and future cards do not appear. Exhaust the configured new-card allowance and confirm previously reviewed due cards still appear while unseen cards are throttled.
+- Force a review failure and confirm controls recover with a visible toast rather than silently dropping the card.
 
-## 6. Backup and restore inspection
+### Words and styleguide
+
+- Filter by text and each status; page through enough seeded words and verify Previous/Next boundaries.
+- Change status with the select, use Ignore, and confirm due-queue changes. Remove a disposable word and confirm its row and review history disappear.
+- Confirm `/dev/styleguide` is 404 with `ENV=test` and renders every component with `ENV=dev`; exercise its dialog and toast.
+- Confirm no Chat/Story/other unimplemented navigation links are visible.
+
+Stop the interactive server with Ctrl+C when finished.
+
+## 4. Backup and container checks
 
 ```powershell
 python scripts/backup_db.py
-```
-
-Expected: a new timestamped file under `data/backups` and `Backup created and verified`. Open the backup read-only, run `PRAGMA integrity_check`, and confirm `users` and the Alembic revision match the source. The script refuses non-file SQLite URLs, missing sources, existing destinations, and source-equals-destination copies.
-
-## 7. Complete gate
-
-```powershell
-python scripts/check_gate.py --phase P0
-```
-
-Expected final lines: `Gate P0: PASS` and the verification summary. Ruff lint, Ruff format, and pytest must all succeed. Static checks cover root layout, required files, source limits/hygiene, signatures/docstrings, layering, FSRS confinement, and frontend banned constructs. Caches belong under `data/cache`.
-
-## 8. Container checks when Docker is available
-
-```powershell
 docker compose config
-docker compose build
-docker compose up -d
-docker compose ps
-Invoke-RestMethod http://127.0.0.1:8000/api/health
-docker compose down
 ```
 
-Confirm the container is healthy, runs as the non-root `lexidia` user, persists its named data volume across recreation, and is not published on a non-loopback host address. A successful local Python gate does not prove these container runtime checks; record Docker daemon/build limitations separately.
-
-## 9. Optional legacy import on disposable targets only
-
-The legacy tree is strictly read-only. Use a copied or newly migrated disposable target that already contains the exact later-phase `user_words` schema; P0's normal database intentionally lacks it. Run:
-
-```powershell
-python scripts/import_legacy_vocab.py D:\path\to\legacy.db --database-url sqlite:///D:/path/to/disposable-target.db
-```
-
-Run it twice and compare target rows. Expected: case-normalized source lemmas are deduplicated, duplicates are ignored, status is `learning`, source is `manual`, and no legacy file changes. The printed count is unique source rows attempted, not the number newly inserted. Never point this utility at a production database without a verified backup and the frozen target schema.
+Backups use SQLite's online backup API and integrity-check the result. Container build/runtime, non-root execution, healthcheck, and volume persistence still require an available Docker Linux daemon and were not verified on this host. Legacy source `D:\progs\IDE\MainProjs\NLP\textAnalytics` remains strictly read-only.

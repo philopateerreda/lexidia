@@ -1,0 +1,104 @@
+.review__layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.review__card {
+  display: grid;
+  gap: var(--space-5);
+  min-height: calc(var(--space-7) * 7);
+}
+
+.review__context {
+  align-items: center;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  display: flex;
+  font-size: var(--text-lg);
+  justify-content: center;
+  min-height: calc(var(--space-7) * 3);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.review__blank {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+.review__answer {
+  border-top: var(--border-w) solid var(--color-border);
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.review__answer-heading {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.review__answer-word {
+  font-size: var(--text-2xl);
+}
+
+.review__ratings {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.review-rating {
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  cursor: pointer;
+  display: grid;
+  gap: var(--space-1);
+  min-height: var(--control-h);
+  padding: var(--space-3) var(--space-2);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.review-rating:hover {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.review-rating__label {
+  font-weight: 700;
+}
+
+.review-rating__interval,
+.review-rating__key {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.review__keyboard-hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.review__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 520px) {
+  .review__ratings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review__card {
+    padding: var(--space-4);
+  }
+}

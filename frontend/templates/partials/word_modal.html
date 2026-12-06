@@ -1,0 +1,34 @@
+<dialog class="modal" id="word-modal" aria-labelledby="word-modal-title">
+  <div class="modal__header">
+    <div class="modal__heading">
+      <h2 id="word-modal-title">Word lookup</h2>
+      <div class="chip-list" id="word-modal-meta" aria-label="Word metadata"></div>
+      <p class="ipa text-muted" id="word-modal-ipa"></p>
+    </div>
+    <button class="icon-button" id="word-modal-close" type="button" aria-label="Close word lookup">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="modal__body">
+    <div class="loading-state" id="word-modal-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Looking up word…</span></div>
+    <div class="empty-state empty-state--error" id="word-modal-error" hidden>
+      <p class="empty-state__description" id="word-modal-error-text">The dictionary lookup failed.</p>
+      <button class="button button--secondary" id="word-modal-retry" type="button">Try again</button>
+    </div>
+    <div id="word-modal-content" hidden>
+      <div class="empty-state" id="word-modal-not-found" hidden>
+        <p class="empty-state__description">No stored definition was found. You can still save this word to your deck.</p>
+      </div>
+      <ol class="modal__definitions" id="word-modal-definitions"></ol>
+      <section id="word-modal-collocations-section" hidden>
+        <h3>Collocations</h3>
+        <div class="chip-list" id="word-modal-collocations"></div>
+      </section>
+      <p class="text-small text-muted">Double-click a word in a definition, or select up to three words, to look it up next.</p>
+    </div>
+  </div>
+  <div class="modal__footer">
+    <span class="text-small text-muted" id="word-modal-deck-status"></span>
+    <button class="button" id="word-modal-add" type="button" disabled>Add to deck</button>
+  </div>
+</dialog>

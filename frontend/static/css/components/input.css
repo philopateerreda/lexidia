@@ -1,0 +1,40 @@
+.input,
+.input__select,
+.input__textarea {
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-3);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  width: 100%;
+}
+
+.input::placeholder,
+.input__textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.input:focus,
+.input__select:focus,
+.input__textarea:focus {
+  border-color: var(--color-focus);
+}
+
+.input__label {
+  color: var(--color-text-muted);
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+
+.input__search {
+  padding-left: var(--space-6);
+}
+
+.input__textarea {
+  min-height: calc(var(--space-7) * 2);
+  resize: vertical;
+}

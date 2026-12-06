@@ -1,4 +1,4 @@
-"""Start an isolated Uvicorn subprocess and verify only the P0 HTTP surface."""
+"""Start isolated Uvicorn subprocesses and verify the requested phase HTTP surface."""
 
 import argparse
 import json
@@ -19,8 +19,24 @@ reexecute_in_venv()
 
 import httpx  # noqa: E402
 
+import backend.app.core.database as database  # noqa: E402
 from backend.app.core.constants import APP_VERSION  # noqa: E402
+from backend.app.services.dictionary.records import DictionaryRecord  # noqa: E402
+from backend.app.services.dictionary.storage import rebuild_fts, write_dictionary_records  # noqa: E402
 from scripts.migrate import upgrade  # noqa: E402
+
+P1A_PATHS = {
+    "/api/health",
+    "/api/dictionary/search",
+    "/api/dictionary/lookup",
+    "/api/words",
+    "/api/words/{word_id}/status",
+    "/api/words/{word_id}/ignore",
+    "/api/words/{word_id}",
+    "/api/review/due",
+    "/api/review/stats",
+    "/api/review/{word_id}",
+}
 
 
 def _free_port() -> int:
@@ -61,8 +77,7 @@ def _wait_for_health(
     raise TimeoutError(f"Health endpoint did not become ready within 60 seconds: {last_error}")
 
 
-def _verify_p0(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
-    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+def _verify_health(payload: dict[str, object]) -> None:
     expected = {
         "status": "ok",
         "version": APP_VERSION,
@@ -71,6 +86,11 @@ def _verify_p0(client: httpx.Client, base_url: str, process: subprocess.Popen[by
     }
     if payload != expected:
         raise AssertionError(f"Unexpected health payload: {payload!r}")
+
+
+def _verify_p0(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
     schema_response = client.get(f"{base_url}/openapi.json")
     schema_response.raise_for_status()
     paths = set(schema_response.json().get("paths", {}))
@@ -85,7 +105,138 @@ def _verify_p0(client: httpx.Client, base_url: str, process: subprocess.Popen[by
     print("P0 HTTP surface: health, OpenAPI, and docs verified; future routes absent")
 
 
-def _run_smoke() -> None:
+def _seed_p1a(database_url: str) -> None:
+    records = [
+        DictionaryRecord(
+            headword="apple",
+            definition="A common round fruit with firm flesh.",
+            source="smoke-fixture",
+            pos="noun",
+            ipa="/ˈæpəl/",
+            cefr_level="A2",
+            zipf_score=5.0,
+            example_sentence="She ate an apple after class.",
+            collocations=["apple pie", "fresh apple"],
+        ),
+        DictionaryRecord(
+            headword="take off",
+            definition="To leave the ground and begin flying.",
+            source="smoke-fixture",
+            pos="verb",
+            zipf_score=4.0,
+        ),
+    ]
+    database.configure_database(database_url)
+    try:
+        with database.SessionLocal() as session:
+            write_dictionary_records(session, records)
+            rebuild_fts(session)
+    finally:
+        database.engine.dispose()
+
+
+def _verify_pages(client: httpx.Client, base_url: str) -> None:
+    root = client.get(f"{base_url}/", follow_redirects=False)
+    if root.status_code != 307 or root.headers.get("location") != "/dictionary":
+        raise AssertionError("The root route does not redirect to Dictionary.")
+    landmarks = {
+        "/dictionary": "dictionary-query",
+        "/review": "review-reveal",
+        "/words": "words-query",
+    }
+    for path, landmark in landmarks.items():
+        response = client.get(f"{base_url}{path}")
+        if response.status_code != 200 or landmark not in response.text:
+            raise AssertionError(f"Page {path} failed or lacks {landmark}.")
+        if f"?v={APP_VERSION}" not in response.text or "/api/review/stats" in response.text:
+            raise AssertionError(f"Page {path} has invalid versioned assets or inline API calls.")
+    for path in ("/static/css/base/tokens.css", "/static/js/pages/dictionary.js"):
+        if client.get(f"{base_url}{path}").status_code != 200:
+            raise AssertionError(f"Static asset unavailable: {path}")
+
+
+def _verify_dictionary(client: httpx.Client, base_url: str) -> tuple[int, str]:
+    search = client.get(f"{base_url}/api/dictionary/search", params={"q": "app"})
+    search.raise_for_status()
+    results = search.json()["results"]
+    if (
+        not results
+        or results[0]["headword"] != "apple"
+        or results[0]["collocations"] != ["apple pie", "fresh apple"]
+    ):
+        raise AssertionError("FTS dictionary search did not return the seeded apple entry.")
+    lookup = client.get(f"{base_url}/api/dictionary/lookup", params={"word": "apples"})
+    lookup.raise_for_status()
+    payload = lookup.json()
+    if not payload["found"] or payload["lemma"] != "apple" or payload["in_deck"]:
+        raise AssertionError(f"Lemmatized dictionary lookup failed: {payload!r}")
+    phrase = client.get(f"{base_url}/api/dictionary/lookup", params={"word": "take off"})
+    phrase.raise_for_status()
+    if not phrase.json()["found"]:
+        raise AssertionError("Phrase dictionary lookup failed.")
+    return int(results[0]["id"]), str(payload["lemma"])
+
+
+def _verify_deck(client: httpx.Client, base_url: str, entry_id: int, lemma: str) -> None:
+    added = client.post(
+        f"{base_url}/api/words",
+        json={"lemma": lemma, "dictionary_entry_id": entry_id, "source": "manual"},
+    )
+    if added.status_code != 201 or not added.json()["created"]:
+        raise AssertionError(f"Word creation failed: {added.status_code} {added.text}")
+    word_id = int(added.json()["word"]["id"])
+    repeated = client.post(f"{base_url}/api/words", json={"lemma": lemma})
+    if repeated.status_code != 201 or repeated.json()["created"]:
+        raise AssertionError("Idempotent word creation returned a duplicate.")
+    listed = client.get(f"{base_url}/api/words", params={"q": "app", "status": "learning"})
+    listed.raise_for_status()
+    if listed.json()["total"] != 1 or listed.json()["items"][0]["id"] != word_id:
+        raise AssertionError("Filtered vocabulary listing failed.")
+    queue = client.get(f"{base_url}/api/review/due")
+    queue.raise_for_status()
+    card = queue.json()["items"][0]
+    if set(card["intervals"]) != {"again", "hard", "good", "easy"}:
+        raise AssertionError("Real FSRS interval previews are missing.")
+    reviewed = client.post(f"{base_url}/api/review/{word_id}", json={"rating": 3})
+    reviewed.raise_for_status()
+    if (
+        reviewed.json()["stats"]["reviewed_today"] != 1
+        or not reviewed.json()["word"]["last_review"]
+    ):
+        raise AssertionError("Persistent FSRS review counters did not update.")
+    for status in ("known", "ignored", "learning"):
+        response = client.put(f"{base_url}/api/words/{word_id}/status", json={"status": status})
+        response.raise_for_status()
+        if response.json()["status"] != status:
+            raise AssertionError(f"Vocabulary status transition to {status} failed.")
+    if client.post(f"{base_url}/api/words/{word_id}/ignore").json()["status"] != "ignored":
+        raise AssertionError("Ignore endpoint failed.")
+    if client.delete(f"{base_url}/api/words/{word_id}").status_code != 204:
+        raise AssertionError("Word removal failed.")
+    stats = client.get(f"{base_url}/api/review/stats")
+    stats.raise_for_status()
+    if stats.json()["total"] != 0 or stats.json()["reviewed_today"] != 0:
+        raise AssertionError("Removed review history remains in deck counters.")
+
+
+def _verify_p1a(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P1A_PATHS:
+        raise AssertionError("P1a OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    for path in ("/dev/styleguide", "/api/chat/sessions", "/api/stories", "/chat"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P1a pages, static assets, FTS lookup, vocabulary lifecycle, and FSRS review verified")
+
+
+def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
     database_path = work_dir / "smoke.db"
@@ -104,6 +255,8 @@ def _run_smoke() -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
+        if phase == "P1a":
+            _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
             sys.executable,
@@ -117,15 +270,12 @@ def _run_smoke() -> None:
         ]
         with log_path.open("wb") as log:
             process = subprocess.Popen(
-                command,
-                cwd=ROOT,
-                env=environment,
-                stdout=log,
-                stderr=subprocess.STDOUT,
+                command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT
             )
             try:
-                with httpx.Client(timeout=1.0) as client:
-                    _verify_p0(client, f"http://127.0.0.1:{port}", process)
+                with httpx.Client(timeout=5.0) as client:
+                    verifier = _verify_p1a if phase == "P1a" else _verify_p0
+                    verifier(client, f"http://127.0.0.1:{port}", process)
             finally:
                 _stop(process)
     finally:
@@ -137,11 +287,11 @@ def _run_smoke() -> None:
 
 
 def main() -> int:
-    """Run the finite P0 subprocess smoke test and always clean up its child."""
+    """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", required=True, choices=("P0",))
+    parser.add_argument("--phase", required=True, choices=("P0", "P1a"))
     arguments = parser.parse_args()
-    _run_smoke()
+    _run_smoke(arguments.phase)
     print(f"Smoke {arguments.phase}: PASS")
     return 0
 

@@ -1,0 +1,51 @@
+{% extends "layouts/base.html" %}
+{% block title %}Review · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/review.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/review.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Review</h1>
+    <p class="page-heading__description">Recall the hidden word from its context, reveal the answer, then rate your memory honestly.</p>
+  </div>
+  <div class="review__stats" id="review-stats" aria-label="Deck statistics"></div>
+</header>
+<div class="review__layout">
+  <div class="loading-state card" id="review-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading due cards…</span></div>
+  <div class="card empty-state empty-state--error" id="review-error" role="alert" hidden>
+    <p class="empty-state__description" id="review-error-text">The review queue could not be loaded.</p>
+    <button class="button button--secondary" id="review-retry" type="button">Try again</button>
+  </div>
+  <div class="card empty-state" id="review-empty" hidden>
+    <div class="empty-state__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 12 4 4L19 6"/></svg></div>
+    <h2 class="empty-state__title">You’re all caught up</h2>
+    <p class="empty-state__description" id="review-empty-text">No learning cards are due right now. Add a useful word or come back later.</p>
+    <a class="button" href="/dictionary">Find a word</a>
+  </div>
+  <section id="review-active" hidden aria-label="Flashcard review">
+    <div class="progress-bar__label"><span id="review-progress-label">Card 1</span><span id="review-available"></span></div>
+    <progress class="progress-bar" id="review-progress" value="0" max="1"></progress>
+    <article class="card review__card">
+      <div class="review__context" id="review-context" data-capture></div>
+      <div class="review__answer" id="review-answer" hidden>
+        <div class="review__answer-heading">
+          <h2 class="review__answer-word" id="review-word"></h2>
+          <span class="ipa text-muted" id="review-ipa"></span>
+          <span class="chip" id="review-pos"></span>
+          <span class="chip chip--accent" id="review-cefr"></span>
+        </div>
+        <p id="review-definition" data-capture></p>
+        <p class="text-muted" id="review-example" data-capture></p>
+      </div>
+      <button class="button button--secondary" id="review-reveal" type="button">Reveal answer <span class="text-small">(Space)</span></button>
+      <div class="review__ratings" id="review-ratings" aria-label="Rate your recall" hidden>
+        <button class="review-rating" type="button" data-rating="1"><span class="review-rating__label">Again</span><span class="review-rating__interval" data-interval="again"></span><span class="review-rating__key">Key 1</span></button>
+        <button class="review-rating" type="button" data-rating="2"><span class="review-rating__label">Hard</span><span class="review-rating__interval" data-interval="hard"></span><span class="review-rating__key">Key 2</span></button>
+        <button class="review-rating" type="button" data-rating="3"><span class="review-rating__label">Good</span><span class="review-rating__interval" data-interval="good"></span><span class="review-rating__key">Key 3</span></button>
+        <button class="review-rating" type="button" data-rating="4"><span class="review-rating__label">Easy</span><span class="review-rating__interval" data-interval="easy"></span><span class="review-rating__key">Key 4</span></button>
+      </div>
+    </article>
+    <p class="review__keyboard-hint">Space reveals the answer. Keys 1–4 submit Again, Hard, Good, or Easy.</p>
+  </section>
+</div>
+{% endblock %}

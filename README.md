@@ -1,13 +1,13 @@
 # Lexidia
 
-Lexidia is a local-first, single-user language-learning application. This repository currently implements **P0 only**: the application foundation, health API, local database migration, NLP primitives, quality gate, backups, and operational tooling. Dictionary, vocabulary, flashcard, import, chat, and other learner-facing features belong to later phases and are intentionally absent.
+Lexidia is a local-first, single-user English-learning application. **P0 and P1a are implemented and verified.** The current application includes the foundation, a real offline dictionary, full-text search, vocabulary deck management, and FSRS review with a responsive Jinja2/vanilla-JavaScript interface. Chat, stories, calibration, media import, and all other P1b+ features remain intentionally absent.
 
 ## Requirements
 
-- Python 3.11 or newer for local development (the container uses Python 3.12).
-- Windows, Linux, or macOS. The command helpers automatically re-execute through the Windows `.venv`; on other platforms they use the active interpreter.
+- Python 3.11 or 3.12 for local development (the container uses Python 3.12).
+- Windows, Linux, or macOS. Command helpers automatically re-execute through the Windows `.venv`; on other platforms they use the active interpreter.
 - Approximately 1 GB of free disk space for Python packages, the spaCy medium English model, and lexical data.
-- Docker is optional for local development.
+- Docker is optional.
 
 ## Setup
 
@@ -19,37 +19,70 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 python scripts/setup_nlp_data.py
 Copy-Item .env.example .env
+python scripts/build_starter_dictionary.py
 ```
 
-`setup_nlp_data.py` installs `en_core_web_md` when needed, downloads WordNet into `data/cache/nltk_data`, and verifies spaCy vectors, WordNet lookups, and cmudict pronunciations. It is safe to run repeatedly. The model install is the only setup step that may need network access; application tests and the mock provider make no external LLM calls.
+`setup_nlp_data.py` installs `en_core_web_md` when needed, downloads WordNet into `data/cache/nltk_data`, and verifies spaCy vectors, WordNet lookups, and cmudict pronunciations. Model installation is the only setup step that may need network access.
 
-Edit `.env` for local paths or provider settings. The defaults use the mock LLM provider and a SQLite database at `data/db/lexidia.db`. `.env`, `.venv`, databases, backups, uploads, and caches are ignored by Git.
+With no files in `data/raw/`, the starter builder creates 2,000 real WordNet definitions for common WordNet lemmas, with cmudict-derived IPA, `wordfreq` Zipf scores, and explicitly approximate CEFR bands. It also imports supported raw datasets when present. Repeating it is idempotent. The generated SQLite database is local runtime state and is ignored by Git.
+
+Edit `.env` for local paths or provider settings. Defaults use the mock LLM provider and `data/db/lexidia.db`. `.env`, `.venv`, databases, backups, uploads, raw datasets, and caches are ignored by Git. Do not commit API keys.
 
 ## Run
-
-The supported development launch command is:
 
 ```powershell
 python scripts/run_dev.py
 ```
 
-On Windows, this and the other `python scripts/...` commands switch to `.venv\Scripts\python.exe` once, using a recursion sentinel. The launcher applies migrations and starts Uvicorn. Development mode enables reload by default; use `--no-reload` for a single-process server. Do not use the launcher for the automated smoke test: that script manages and terminates its own subprocess server on a free port.
+The launcher applies migrations and starts Uvicorn on `127.0.0.1` by default. Open <http://127.0.0.1:8000/dictionary>. API documentation is at <http://127.0.0.1:8000/docs>. Do not expose this single-user, unauthenticated application publicly.
 
-Open <http://127.0.0.1:8000/api/health> or <http://127.0.0.1:8000/docs>. There is deliberately no P0 home page.
+The supported workflows are:
 
-Useful commands:
+- **Dictionary:** live ranked search, single-word and phrase lookup, definitions, examples, collocations, IPA, approximate/source CEFR labels, and Add/In-deck state.
+- **Review:** due-only learning cards, cloze context, Space to reveal, keys 1–4 for Again/Hard/Good/Easy, real FSRS interval previews, progress, and UTC-day new-card limits.
+- **Words:** text/status filters, pagination, status changes, ignore, and permanent removal.
+- Double-click a word or select one to three words to open the shared lookup modal, including inside definitions.
+
+## Dictionary imports
+
+```powershell
+python scripts/import_dictionary.py D:\path\oxford.csv --format auto
+python scripts/import_dictionary.py D:\path\kaikki.jsonl.gz --format kaikki --minimum-zipf 2.0
+python scripts/import_dictionary.py D:\path\dictionary.csv --format generic
+python scripts/enrich_cefr.py D:\path\cefr.csv
+python scripts/enrich_ipa.py D:\path\ipa.csv
+python scripts/build_starter_dictionary.py --include-starter
+```
+
+CSV schemas are auto-detected. Kaikki JSONL and gzip JSONL are streamed and filtered. Dictionary inserts are trimmed, deduplicated by lowercase headword plus definition, Zipf-enriched, chunked, and followed by a safe FTS5 rebuild. CEFR and IPA enrichment update existing definitions idempotently.
+
+## Verification
 
 ```powershell
 python scripts/migrate.py
+python scripts/check_gate.py --phase P1a
+python scripts/smoke_test.py --phase P1a
 python scripts/backup_db.py
-python scripts/check_gate.py --phase P0
-python scripts/smoke_test.py --phase P0
-python scripts/run_dev.py --help
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check .
 ```
 
-The migration command accepts `--database-url` and `--revision`; the backup command accepts `--database-url` and `--output`. Backups use SQLite's online backup API and are checked with `PRAGMA integrity_check`.
+The gate checks layout, Python size/hygiene/signatures, architectural layering, FSRS import confinement, frontend banned constructs, Ruff lint/format, and all 52 tests. The finite smoke test owns and terminates its Uvicorn subprocess; it verifies all P1a pages and APIs against isolated seeded data, real spaCy and FSRS, exact OpenAPI scope, and future-route 404s.
+
+## Project layout
+
+- `backend/app/core`: settings, constants, SQLite transactions, logging, errors, and dependencies.
+- `backend/app/models` and `backend/migrations`: users, dictionary, vocabulary, review logs, FTS5, and two Alembic revisions.
+- `backend/app/services/dictionary`: source detection, streaming importers, starter generation, enrichment, storage, and search.
+- `backend/app/services/flashcards`: real `fsrs` adapter and deck scheduling; no handwritten SRS algorithm.
+- `backend/app/nlp`: process-wide spaCy, text analysis, frequency, and pronunciation.
+- `frontend`: Jinja templates, token-based BEM CSS, and vanilla JavaScript ES modules.
+- `scripts`: setup, migration, launch, import, backup, gate, and bounded smoke tools.
+- `tests`: offline unit and integration coverage using real local lexical resources.
+- `docs`: architecture, API, data model, decisions, QA, progress, and phase reports.
+- `data`: generated local state; runtime data is not committed.
+
+See [API](docs/API.md), [Architecture](docs/ARCHITECTURE.md), [Data model](docs/DATA_MODEL.md), [Manual QA](docs/MANUAL_QA.md), [Decisions](docs/DECISIONS.md), [Progress](docs/PROGRESS.md), and the [P1a report](docs/reports/P1a.md).
 
 ## Docker
 
@@ -58,24 +91,7 @@ docker compose config
 docker compose up --build
 ```
 
-The image runs as a non-root user, downloads the medium spaCy model and WordNet during build, exposes a healthcheck, and starts with reload disabled. Compose stores `data` in a named volume and publishes the container only on host loopback at `127.0.0.1:8000`.
-
-## Project layout
-
-- `backend/app/core`: settings, constants, database, logging, errors, and dependencies.
-- `backend/app/models` and `backend/migrations`: the P0 `users` model and Alembic migration.
-- `backend/app/nlp`: process-wide spaCy engine, text cleaning, word frequency, and lemma analysis.
-- `backend/app/api`, `services`, and `schemas`: the health vertical slice.
-- `scripts`: setup, migration, launch, backup, gate, smoke, audit, and optional legacy-import tools.
-- `tests`: offline unit and integration tests; NLP tests use the real installed resources.
-- `docs`: architecture, API, data model, decisions, QA, progress, phase reports, and the exhaustive legacy audit.
-- `data`: generated local state, including all lint/test caches under `data/cache`.
-
-## Verification and documentation
-
-The P0 gate checks root layout, required files, Python AST constraints, type annotations, public docstrings, layering, FSRS confinement, frontend banned patterns, Ruff lint/format, and the full test suite. The smoke test starts Uvicorn in a subprocess, polls health for at most 60 seconds, checks the exact health-only OpenAPI surface and future-route 404s, and always terminates and cleans up the child.
-
-See [API](docs/API.md), [Architecture](docs/ARCHITECTURE.md), [Data model](docs/DATA_MODEL.md), [Manual QA](docs/MANUAL_QA.md), [Decisions](docs/DECISIONS.md), [Progress](docs/PROGRESS.md), and the [P0 report](docs/reports/P0.md).
+The image runs as non-root and Compose publishes only on host loopback at `127.0.0.1:8000`. Docker runtime remains unverified on the current Windows host because its Linux daemon is unavailable.
 
 ## License
 

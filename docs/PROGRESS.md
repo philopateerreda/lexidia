@@ -4,44 +4,68 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Active phase: P0, implemented and verified; awaiting parent-agent acceptance before any later phase.
-- Completed phases: P0.
-- P1a has not been started.
+- Completed phases: **P0, P1a**.
+- P1a is implemented and verified. P1b has not been started; no chat, story, calibration, media, or later-phase route/table was added.
 - Workspace started empty on 2026-12-06.
-- Local Python: 3.11.9 at `C:\Users\FGstore\AppData\Local\Programs\Python\Python311\python.exe`; `.venv` uses the same version.
-- Docker CLI: 28.4.0. `docker compose config` passes. The Docker Linux daemon is unavailable (`DockerDesktopLinuxEngine` named pipe not found), so image build/runtime remain unverified.
+- Local Python: 3.11.9; `.venv` uses the same version.
+- Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
 - Legacy source `D:\progs\IDE\MainProjs\NLP\textAnalytics` remains strictly read-only.
+- The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
 
-### P0 — 2026-12-06
+### P1a — 2026-12-06
 
-Implemented and documented the complete P0 foundation. The only application table is `users`; the only application API path is `/api/health`. No P1a model, route, design system, dictionary, deck, FSRS review behavior, or other later-phase feature was introduced.
+Implemented the complete P1a vertical slice:
+
+- Typed dictionary/vocabulary/review models and exactly one new Alembic revision, `20261206_0002`, including external-content FTS5, insert/update/delete triggers, constraints, indexes, and cascades.
+- Oxford/generic/OPTED CSV, streamed plain/gzip Kaikki JSONL, CEFR and IPA enrichment, schema detection, normalization, real Zipf values, chunked idempotent writes, and FTS synchronization.
+- A real offline starter builder using WordNet glosses/examples, cmudict-derived IPA, wordfreq Zipf, and explicitly approximate CEFR bands. It imports actual supported raw files when present.
+- Ranked FTS5 search, spaCy word/phrase lookup with surface fallback and deck metadata, idempotent vocabulary lifecycle operations, due queues, persistent reviews, statistics, and first-review-based UTC-day new-card limits.
+- Real `fsrs` 6.3.4 serialization, scheduling, and four-way previews confined to `services/flashcards/scheduler.py`.
+- The complete A9 token/component system, responsive shell, theme restoration/toggle, badges, dev-only styleguide, safe shared modal/toast/capture, and interactive Dictionary/Review/Words pages.
+- Sole-fetch and escaped-HTML boundaries, recursive definition capture, Space/1–4 review controls, and loading/empty/error states.
+- Page/module/API/architecture tests and phase-aware finite subprocess smoke coverage.
 
 Verification results:
 
-- `python scripts/setup_nlp_data.py`: PASS, including an idempotent repeat. `en_core_web_md` 3.8.0 loads with 300-dimensional vectors; WordNet returns 8 synsets for `learning`; cmudict has 126,052 entries and a verified pronunciation for `learning`.
-- `python scripts/migrate.py`: PASS, database upgraded to head `20261206_0001`.
-- `python scripts/backup_db.py`: PASS, timestamped backup created and integrity-checked.
-- `python scripts/check_gate.py --phase P0`: PASS, 0 static violations; Ruff lint passed; 61 files formatted; 26 tests passed with one visible upstream Starlette deprecation warning in 5.75 seconds.
-- `python scripts/smoke_test.py --phase P0`: PASS using a real subprocess Uvicorn server on a free loopback port. Health, OpenAPI, docs, and future-route 404 behavior passed; spaCy was loaded and the provider was `mock`. Child termination and temporary-file cleanup completed.
-- Dependency verification: PASS; all 18 direct pins match installed versions and `pip check` reports no broken requirements.
-- `python scripts/run_dev.py --help`: PASS through system-Python-to-`.venv` bootstrap, without starting a server.
-- `docker compose config`: PASS with host loopback publication and named data volume.
+- `python scripts/build_starter_dictionary.py`: PASS; observed `raw_files=0 starter_inserted=0 total_definitions=2000` on the idempotent rebuild.
+- Direct database inspection: 2,000 definitions, 2,000 distinct lemmas, 2,000 approximate-CEFR starter rows, FTS matches for `learning`, revision `20261206_0002`, integrity `ok`.
+- `python scripts/check_gate.py --phase P1a`: PASS; 0 static violations, Ruff lint passed, 95 files formatted, **52 tests passed** with one visible upstream Starlette deprecation warning in 10.74 seconds.
+- `node --check` over every core/component/page JavaScript module: PASS with no output.
+- `python scripts/smoke_test.py --phase P1a`: PASS using isolated seeded data and a real subprocess server. Pages/assets, exact OpenAPI scope, search/lookup, full vocabulary lifecycle, real FSRS review/previews, counters/cascades, and future-route 404s passed. Child termination and cleanup completed.
+
+Limitations:
+
+- No built-in browser runner was available. HTML/API/module/syntax/static interaction checks passed, but visual rendering, actual pointer/keyboard events, 360px responsiveness, theme paint behavior, WCAG inspection, and native-dialog interaction were not exercised in a browser. The exact manual checklist is in `docs/MANUAL_QA.md`.
+- The upstream Starlette test-client deprecation warning remains visible and unfiltered.
+- Docker runtime and remote CI remain unverified on this host.
+- No external raw dictionary dataset was present; all format behavior is fixture-tested, while the populated 2,000-word database uses local WordNet/cmudict/wordfreq data.
+
+Full evidence and file inventory: `docs/reports/P1a.md`.
+
+### P0 — 2026-12-06
+
+Implemented and documented the P0 foundation: settings, synchronous SQLite/SQLAlchemy infrastructure, UTC handling and immediate write retries, users migration/default-user bootstrap, FastAPI factory/lifespan, health route, schemas/errors, real NLP resources and analysis, operational scripts, tests, Docker/CI/pre-commit configuration, and documentation.
+
+Verification results:
+
+- `python scripts/setup_nlp_data.py`: PASS, including idempotent repeat; `en_core_web_md` 3.8.0, 300-dimensional vectors, WordNet, and 126,052 cmudict entries verified.
+- Migration/backup: PASS at then-head `20261206_0001`; timestamped backup integrity-checked.
+- `python scripts/check_gate.py --phase P0`: PASS with 0 static violations, Ruff lint/format, and 26 tests.
+- `python scripts/smoke_test.py --phase P0`: PASS with health, exact health-only OpenAPI scope, docs, and future-route 404s against a bounded subprocess server.
+- All 18 direct dependency pins matched installed versions and `pip check` passed.
+- `docker compose config`: PASS; daemon-backed build/runtime remained unavailable.
 
 Legacy audit:
 
-- `docs/LEGACY_AUDIT.md` covers 20,782 files and 691,031,976 bytes with zero inspection errors.
-- The audit has 20,843 lines and is 7,225,903 bytes.
-- All files were read and SHA-256 hashed. Seventeen first-party SQLite databases were opened and integrity-checked; three PDFs received structural metadata inspection.
-- No legacy source was edited. The post-audit Git status had modified/untracked entries but there was no initial baseline, so their origin is not asserted. See `docs/DECISIONS.md` and `docs/reports/P0.md`.
+- `docs/LEGACY_AUDIT.md` covers 20,782 files and 691,031,976 bytes with zero inspection errors; all discovered files were hashed and type-appropriately inspected.
+- No legacy source was edited. Pre-existing modified/untracked legacy entries were documented without asserting their origin.
 
 Deviations and limitations:
 
-- `.venv` is the explicitly requested, documented, Git-ignored local root-layout exception. No other root check was weakened.
-- The digital-wordlist PDF has no directly detectable page objects under the structural parser; this is reported as a parser limitation.
-- Docker image build/runtime, non-root execution, healthcheck, and volume persistence could not be tested without a daemon.
-- CI targets Python 3.12/Ubuntu but has not run remotely; local verification is Python 3.11.9/Windows.
-- The upstream Starlette test-client deprecation warning is visible and not filtered.
+- `.venv` is the documented, Git-ignored local root-layout exception.
+- The structural PDF inspection limitation is recorded in the audit.
+- Docker runtime and remote CI were not verified; local verification used Python 3.11.9/Windows.
 
-Full evidence and file inventory: `docs/reports/P0.md`.
+Full evidence: `docs/reports/P0.md`.

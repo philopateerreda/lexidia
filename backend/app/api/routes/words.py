@@ -1,0 +1,60 @@
+"""Learner vocabulary add, list, status, ignore, and removal routes."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query, Response
+from fastapi import status as http_status
+
+from backend.app.core.constants import DEFAULT_WORDS_PAGE_SIZE, MAX_WORDS_PAGE_SIZE
+from backend.app.core.deps import CurrentUserDep, SessionDep
+from backend.app.schemas.dictionary import (
+    WordAddRequest,
+    WordAddResponse,
+    WordListResponse,
+    WordResponse,
+    WordStatusRequest,
+)
+from backend.app.services.flashcards.deck import add_word
+from backend.app.services.words.service import ignore_word, list_words, remove_word, set_word_status
+
+router = APIRouter(prefix="/api/words", tags=["words"])
+
+
+@router.get("", response_model=WordListResponse)
+def index(
+    session: SessionDep,
+    user: CurrentUserDep,
+    q: Annotated[str, Query(max_length=100)] = "",
+    status: Literal["learning", "known", "ignored"] | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=MAX_WORDS_PAGE_SIZE)] = DEFAULT_WORDS_PAGE_SIZE,
+) -> WordListResponse:
+    """List searchable learner words with due/source/status metadata."""
+    return list_words(session, user.id, q, status, page, page_size)
+
+
+@router.post("", response_model=WordAddResponse, status_code=http_status.HTTP_201_CREATED)
+def create(session: SessionDep, user: CurrentUserDep, payload: WordAddRequest) -> WordAddResponse:
+    """Idempotently save one captured word and initialize its FSRS card."""
+    return add_word(session, payload, user.id)
+
+
+@router.put("/{word_id}/status", response_model=WordResponse)
+def change_status(
+    session: SessionDep, user: CurrentUserDep, word_id: int, payload: WordStatusRequest
+) -> WordResponse:
+    """Set learning, known, or ignored status for an owned word."""
+    return set_word_status(session, word_id, payload.status, user.id)
+
+
+@router.post("/{word_id}/ignore", response_model=WordResponse)
+def ignore(session: SessionDep, user: CurrentUserDep, word_id: int) -> WordResponse:
+    """Ignore an owned word so it no longer enters reviews."""
+    return ignore_word(session, word_id, user.id)
+
+
+@router.delete("/{word_id}", status_code=http_status.HTTP_204_NO_CONTENT)
+def remove(session: SessionDep, user: CurrentUserDep, word_id: int) -> Response:
+    """Permanently remove an owned word and its review logs."""
+    remove_word(session, word_id, user.id)
+    return Response(status_code=http_status.HTTP_204_NO_CONTENT)

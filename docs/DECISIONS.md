@@ -55,3 +55,27 @@ The image is based on Python 3.12-slim and runs as non-root. Compose binds only 
 ## D012: Keep dependency evidence and notices with the source
 
 Runtime and development requirements are pinned to the actual installed versions. `THIRD_PARTY_NOTICES.md` records license metadata and upstream links for direct dependencies, the spaCy model, WordNet, and cmudict. Ruff and pytest cache paths are repository-local. The pre-commit hook uses the same Ruff version as development requirements.
+
+## D013: Store definitions as idempotent provenance-bearing rows
+
+P1a deduplicates on lowercase headword plus definition rather than headword alone, preserving distinct genuine senses while allowing every import to be repeated safely. Inputs are normalized into source-neutral records before 500-row SQLite batches. FTS5 uses dictionary rows as external content and is trigger-synchronized/rebuilt rather than maintained as a second hand-edited source of truth.
+
+## D014: Make the offline starter real, deterministic, and honestly labeled
+
+When `data/raw/` is empty, the starter builder selects common alphabetic WordNet lemmas from `wordfreq`, uses the first available WordNet synset gloss/example, derives IPA from packaged cmudict ARPABET, and computes Zipf values locally. Its frequency-band CEFR is an approximation, encoded by `wordnet-starter-cefr-approximate` and exposed as `cefr_is_approximate=true` plus `Approx.` in the UI. No definitions are generated or fabricated. Actual supported raw files are imported when present.
+
+## D015: Delegate all scheduling to the pinned FSRS library
+
+Only `services/flashcards/scheduler.py` imports `fsrs` 6.3.4. Cards use the library's JSON serialization and `Scheduler.review_card`; previews call the same scheduler on isolated copies. Fuzzing is disabled for deterministic behavior. The database denormalizes returned due/state/last-review values for querying, but Lexidia implements no replacement SRS mathematics.
+
+## D016: Count new cards by first review day, not creation day
+
+The UTC-day new-card allowance groups review logs by learner word and finds each word's first review. This correctly counts a previously added card when it is first studied today and does not count later reviews as new. Due previously studied cards bypass only the new-card throttle; known, ignored, and future cards remain excluded. A regression test backdates a card's creation to protect this behavior.
+
+## D017: Keep browser trust boundaries narrow
+
+`core/api.js` is the sole fetch caller. Dictionary/user content is inserted with `textContent` or text nodes. The only `innerHTML` is inside `renderMarked()` after escaping, and it permits only `**text**` conversion. Native `<dialog>`, text-node toast/chip construction, and ES modules avoid a frontend framework or bundler. Theme restoration is the sole inline script, and every static asset URL is versioned.
+
+## D018: Make phase smoke coverage exercise a real isolated vertical flow
+
+The P1a smoke test seeds a temporary migrated dictionary, starts and always terminates its own Uvicorn subprocess, and checks real HTTP pages/assets plus the complete dictionary-to-deck-to-review-to-delete flow. It verifies exact OpenAPI scope and future-route absence rather than treating import-time or template-only checks as sufficient. Interactive visual/browser checks remain separately documented when no browser runner is available.

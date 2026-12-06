@@ -23,12 +23,23 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_only_p0_api_is_available(client: TestClient) -> None:
-    """No future-phase route or dead HTML endpoint is exposed in P0."""
+def test_p1a_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the health, dictionary, words, and review API groups are exposed."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
-    assert set(schema.json()["paths"]) == {"/api/health"}
+    assert set(schema.json()["paths"]) == {
+        "/api/health",
+        "/api/dictionary/search",
+        "/api/dictionary/lookup",
+        "/api/words",
+        "/api/words/{word_id}/status",
+        "/api/words/{word_id}/ignore",
+        "/api/words/{word_id}",
+        "/api/review/due",
+        "/api/review/stats",
+        "/api/review/{word_id}",
+    }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/dictionary/search")
+    missing = client.get("/api/chat/sessions")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

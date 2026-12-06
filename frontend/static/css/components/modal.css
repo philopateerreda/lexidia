@@ -1,0 +1,79 @@
+.modal {
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  color: var(--color-text);
+  margin: auto;
+  max-height: calc(100vh - var(--space-6));
+  max-width: var(--content-max);
+  padding: 0;
+  width: calc(100% - var(--space-6));
+}
+
+.modal::backdrop {
+  background: var(--color-backdrop);
+}
+
+.modal__header {
+  align-items: flex-start;
+  border-bottom: var(--border-w) solid var(--color-border);
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: var(--space-5);
+}
+
+.modal__heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.modal__body {
+  display: grid;
+  gap: var(--space-4);
+  overflow-y: auto;
+  padding: var(--space-5);
+}
+
+.modal__footer {
+  align-items: center;
+  border-top: var(--border-w) solid var(--color-border);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+}
+
+.modal__definition {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+}
+
+.modal__definitions {
+  display: grid;
+  gap: var(--space-4);
+  padding-left: var(--space-5);
+}
+
+.modal__example {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.selection-chip {
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  bottom: var(--space-5);
+  box-shadow: var(--shadow-2);
+  color: var(--color-on-accent);
+  cursor: pointer;
+  left: 50%;
+  max-width: calc(100% - var(--space-5));
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-4);
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: var(--z-dialog);
+}
