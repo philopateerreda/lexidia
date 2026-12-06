@@ -1,0 +1,1 @@
+"""Lexidia automated verification suite."""

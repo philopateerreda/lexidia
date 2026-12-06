@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --no-input -r requirements-dev.txt
+      - name: Install local NLP resources
+        run: python scripts/setup_nlp_data.py
+      - name: Run complete P0 gate
+        run: python scripts/check_gate.py --phase P0
+      - name: Run P0 smoke test
+        run: python scripts/smoke_test.py --phase P0

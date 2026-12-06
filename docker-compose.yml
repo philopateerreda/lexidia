@@ -1,0 +1,19 @@
+services:
+  lexidia:
+    build: .
+    environment:
+      ENV: production
+      HOST: 0.0.0.0
+      PORT: 8000
+      DATABASE_URL: sqlite:////app/data/db/lexidia.db
+      DATA_DIR: /app/data
+      LLM_PROVIDER: mock
+      NLP_LAZY_LOAD: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - lexidia_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  lexidia_data:

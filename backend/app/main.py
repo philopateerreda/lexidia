@@ -1,0 +1,63 @@
+"""FastAPI application factory, lifespan, mounts, and P0 route registration."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+import backend.app.core.database as database
+from backend.app.api.routes.health import router as health_router
+from backend.app.core.config import PROJECT_ROOT, Settings, get_settings
+from backend.app.core.constants import APP_VERSION
+from backend.app.core.errors import register_exception_handlers
+from backend.app.core.logging import configure_logging
+from backend.app.nlp.engine import is_nlp_loaded, preload_nlp
+from backend.app.services.system.bootstrap import ensure_default_user
+
+
+@asynccontextmanager
+async def _lifespan(application: FastAPI) -> AsyncIterator[None]:
+    settings: Settings = application.state.settings
+    settings.ensure_data_directories()
+    with database.SessionLocal() as session:
+        ensure_default_user(session)
+    if not settings.NLP_LAZY_LOAD:
+        preload_nlp()
+    application.state.spacy_model_loaded = is_nlp_loaded()
+    yield
+    database.engine.dispose()
+
+
+def _frontend_directories() -> tuple[Path, Path]:
+    frontend = PROJECT_ROOT / "frontend"
+    static = frontend / "static"
+    templates = frontend / "templates"
+    static.mkdir(parents=True, exist_ok=True)
+    templates.mkdir(parents=True, exist_ok=True)
+    return static, templates
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build an isolated configured FastAPI application with only P0 capabilities."""
+    active_settings = settings or get_settings()
+    configure_logging()
+    database.configure_database(active_settings.DATABASE_URL)
+    application = FastAPI(
+        title="Lexidia",
+        version=APP_VERSION,
+        lifespan=_lifespan,
+    )
+    application.state.settings = active_settings
+    application.state.spacy_model_loaded = is_nlp_loaded()
+    static_dir, template_dir = _frontend_directories()
+    application.state.templates = Jinja2Templates(directory=str(template_dir))
+    application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+    application.include_router(health_router)
+    register_exception_handlers(application)
+    return application
+
+
+app = create_app()
