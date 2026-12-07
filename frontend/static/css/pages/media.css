@@ -3,6 +3,11 @@
   gap: var(--space-5);
 }
 
+.media-layout > *,
+#media-preview-content {
+  min-width: 0;
+}
+
 .media-upload {
   display: grid;
   gap: var(--space-4);
@@ -88,6 +93,7 @@
 .media-preview {
   display: grid;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 .media-preview__header {
@@ -124,6 +130,7 @@
 }
 
 .media-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
 }
 

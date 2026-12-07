@@ -1,18 +1,17 @@
 # Data model
 
-## P3b scope
+## Complete schema summary (`20261207_0008` head)
 
-Migration head is `20261207_0006`. Added `characters` (`user_id` nullable for built-ins, `slug`, `name`, `is_builtin`, `profile` JSON), `media_sources.summary` JSON, and `chat_sessions.character_id` / `media_source_id` (`ON DELETE SET NULL`).
+Lexidia's schema spans **12 application tables** plus external-content SQLite FTS5 tables (`dictionary_fts*`) and `alembic_version`:
 
-## P3a scope
-
-Migration head is `20261207_0005`. Added `media_sources` (`title`, `kind`, `original_filename`, `stored_filename`, `encoding`, `cleaned_text`, `word_count`) and `media_words` (`lemma`, `pos`, `count_in_media`, `zipf_score`, `cefr_level`, `score`, `context_sentence`, `definition`, `rank`).
-
-## P2a scope
-
-The application owns `users`, `dictionary_entries`, `user_words`, `review_logs`, `chat_sessions`, and `chat_messages`, plus Alembic bookkeeping and SQLite FTS5 structures. Migration head is `20261207_0004`.
-
-`users` adds `cefr_estimate` (nullable `VARCHAR(2)` constrained to `A1`–`C2`) and `calibrated_at` (nullable UTC timestamp). Startup still idempotently creates local user ID `1`, username `local`.
+- `users`: Single local account (`id=1`, `username='local'`), approximate `cefr_estimate` (`A1`–`C2` or NULL), and `calibrated_at`.
+- `dictionary_entries` + `dictionary_fts`: Offline WordNet starter definitions + optional Kaggle/Kaikki imports (`headword_lower`, `pos`, `definition`, `ipa`, `cefr_level`, `zipf_score`, `example_sentence`, `collocations`, `source`) synchronized via FTS5 triggers.
+- `user_words` & `review_logs`: Vocabulary spine (`learning`/`known`/`ignored`, `source`, `is_target`, `mastery_weight`, `fsrs_card`, `due`, `chosen_image_id`) and FSRS manual/implicit review audit log (`rating` 1–4, `kind` `manual`|`implicit_chat`).
+- `chat_sessions` & `chat_messages`: Owned free/calibration/story/media conversations linked optionally to `character_id` and `media_source_id`, plus chronological messages with `meta` JSON (`used_targets`, provider, tier).
+- `media_sources` & `media_words`: Uploaded `.srt`/`.txt` UUID references, cleaned text, optional `summary` JSON, and scored *i+1* lemma candidates (`rank`, `score`, `cefr_level`, `context_sentence`).
+- `characters`: Seeded built-ins (`Maya`, `Julian`, `Elena`) and custom personas with `CharacterProfile` JSON (voice URI/lang/rate, correction style, speaking style).
+- `word_images`: Cached illustration metadata keyed uniquely by `(lemma, prompt_hash)` storing UUID cache filenames and MIME type.
+- `error_logs`, `error_category_stats`, & `milestones`: Silent background chat error analysis constrained to the fixed 11-value `ErrorCategory` enum, per-category occurrences/clean streaks, and unique category mastery milestones.
 
 ## `dictionary_entries`
 
@@ -144,4 +143,4 @@ Alembic uses real declarative metadata and `render_as_batch=True`. Tests cover f
 
 Default database: `data/db/lexidia.db`. Runtime databases, raw datasets, and backups are ignored by Git. `scripts/backup_db.py` uses SQLite's online backup API and verifies `PRAGMA integrity_check`.
 
-WordNet resides under `data/cache/nltk_data`; cmudict and spaCy resources reside in installed packages. These lexical resources are not relational state and have no ORM dependency.
+`WordNet` resides under `data/cache/nltk_data`; curated phonetics JSON seeds live under `data/seeds/phonetics/`; normalized `float32` word vectors cache at `data/cache/word_vectors.npz`; generated/placeholder vocabulary art resides under `data/cache/images/`; uploaded media files are stored by UUID under `data/uploads/`. All lexical data and caches operate without an external database daemon.

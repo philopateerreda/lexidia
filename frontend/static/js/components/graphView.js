@@ -150,6 +150,21 @@ export function renderWordGraph({
     maxZoom: 2.2,
   });
 
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      if (!cy || cy.destroyed()) return;
+      cy.resize();
+      cy.layout({
+        name: "cose",
+        animate: false,
+        nodeRepulsion: compact ? 5200 : 7500,
+        idealEdgeLength: compact ? 68 : 95,
+        padding: compact ? 18 : 28,
+      }).run();
+      cy.fit(undefined, compact ? 18 : 28);
+    });
+  });
+
   let tapTimer = null;
   cy.on("tap", "node", (event) => {
     const id = event.target.id();

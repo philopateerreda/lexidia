@@ -218,6 +218,25 @@ The smart-tier provider must return Pydantic-validated JSON containing `story` a
 
 Response fields are `story`, `genre`, `words` (selected typed word objects), `found`, `missing`, and `attempts` (1 or 2). `found` and `missing` describe the returned story, not merely the requested prompt, so unresolved targets are reported honestly. Provider/structured-output failures return a sanitized 503.
 
+## Calibration, tracking & chat insights (P2a–P2b)
+
+- `GET /api/calibration/status`: Returns current `users.cefr_estimate` (labeled approximate), `calibrated_at`, and passage count.
+- `POST /api/calibration/sessions`: Creates a calibration session (`chat_sessions(mode='calibration')`) and returns three A2–C2 tokenized passages (`data/seeds/calibration_passages.json`).
+- `POST /api/calibration/{session_id}/submit`: Saves unknown tokens to deck (preserving existing `learning` schedules cleanly), computes approximate CEFR estimate, and sets `users.cefr_estimate`.
+- `PUT /api/words/{word_id}/target`: Pins/unpins a learning word up to `TARGET_WORD_LIMIT` (`20`).
+- `GET /api/chat/sessions/{session_id}/suggestions`: Builds a deterministic 10-word pool from pinned targets, due/low-mastery cards, and dictionary neighbors; invokes fast-tier LLM (`fallback` cleanly on error) to pick 3–5 suggestions with contextual hints.
+- `POST /api/words/{lemma}/contrast`: Smart-tier synonym nuance comparison grounded in WordNet synonyms and stored collocations (`compare_with` optional).
+- `POST /api/words/{lemma}/scene`: Smart-tier sensory mental scene + anchor sentence for memory recall.
+
+## Media imports, summarization & characters (P3a–P3b)
+
+- `POST /api/media`: Streaming upload of `.srt`/`.txt` up to `MAX_UPLOAD_MB`, subtitle/speaker/cue stripping, Krashen *i+1* ranking, returning source summary and top 30 words.
+- `GET /api/media` / `GET /api/media/{media_id}` / `DELETE /api/media/{media_id}`: List, inspect, and clean up uploaded files + word rows.
+- `POST /api/media/{media_id}/add-words`: Idempotently adds checked extracted candidates (`source="srt"`) with saved context sentences.
+- `POST /api/media/{media_id}/summarize`: Condenses spaced transcript chunks within `MEDIA_SUMMARY_WORD_BUDGET` into smart-tier JSON `synopsis`, `themes`, `tone`, and `key_characters`.
+- `GET /api/characters`, `POST /api/characters`, `PUT /api/characters/{character_id}`, `DELETE /api/characters/{character_id}`: Lists 3 protected built-in personas + custom learner character CRUD (returns `409 Conflict` when attempting to modify/delete built-ins).
+- `PUT /api/chat/sessions/{session_id}/character`: Updates or clears the character attached to an owned chat session (also supports `mode="media"` + `media_source_id` on `POST /api/chat/sessions`).
+
 ## Word illustrations (P3c)
 
 - `GET /api/words/{lemma}/images`: Returns `lemma`, `default_prompt`, `chosen_image_id`, active `provider`, and cached `items`.
@@ -249,11 +268,17 @@ These routes are excluded from OpenAPI:
 | Route | Behavior |
 | --- | --- |
 | `GET /` | `307` redirect to `/dictionary`. |
-| `GET /dictionary` | Live search and shared word modal. |
+| `GET /dictionary` | Live search and shared Word Modal v4. |
 | `GET /review` | Cloze review, Space reveal, 1–4 rating, intervals and progress. |
-| `GET /words` | Search/filter/paginate and lifecycle controls. |
-| `GET /chat` | Session management, persisted thread, keyboard composer, retry states, and safe word capture. |
+| `GET /words` | Search/filter/paginate, mastery bars, targets, and lifecycle controls. |
+| `GET /chat` | Session management, character personas, target tracking, compact suggestions bar, TTS voices, and safe word capture. |
 | `GET /stories` | Genre/count/optional deck picker, marked output, target validation, and word capture. |
+| `GET /calibration` | A2–C2 reading calibration passages, interactive token selection, and approximate CEFR estimate. |
+| `GET /media` | Subtitle/text `.srt`/`.txt` importer, *i+1* word ranking, smart summarization, and media-grounded chat launch. |
+| `GET /characters` | Built-in personas, custom character CRUD, and browser speech voice preview. |
+| `GET /faults` | Silent chat fault categories (`11` classes), clean-streak milestones, recent mistakes table, and drill player. |
+| `GET /wordmap` | Interactive Cytoscape lexical association graph, Depth 1/2 toggle, and node re-centering. |
+| `GET /phonetics` | Grouped IPA/Simple chart, CMUdict word breakdown, minimal-pair & symbol-match drills, and Web Speech playback. |
 | `GET /dev/styleguide` | Design-system reference only when `ENV=dev`; otherwise 404. |
 
 Static assets are served below `/static/` and HTML references include `?v=0.1.0`.

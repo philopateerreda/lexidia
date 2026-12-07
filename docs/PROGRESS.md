@@ -4,15 +4,26 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a, P4b, P4c**.
-- P4c is implemented and verified. It adds curated ARPABET/IPA, simple-respelling, and 44-pair minimal-pair seed datasets (`data/seeds/phonetics/`), `cmudict` pronunciation breakdown lookup, `symbol_match` and Zipf-filtered expanded `minimal_pair` drills, `/api/phonetics/*`, and the `/phonetics` Phonetics Mastery page.
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a, P4b, P4c, FINAL**.
+- **FINAL** hardening, documentation, dependency notices, `scripts/seed_dev_data.py`, fresh-setup DB verification, live browser verification fixes, `check_gate.py --phase FINAL` (**144 passed**, 0 static violations), and `smoke_test.py --phase FINAL` are all complete and verified.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
-- Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
+- Docker CLI: 28.4.0. `docker compose config` passed in P0. `docker info` confirms the Docker Linux daemon remains unavailable on this host, so container build/runtime remain unverified.
 - Legacy source `D:\progs\IDE\MainProjs\NLP\textAnalytics` remains strictly read-only.
-- The local generated database contains 2,000 real starter definitions and is ignored by Git.
+- The local generated database contains real starter definitions plus idempotently seeded demo data and is ignored by Git.
 
 ## Phase log
+
+### FINAL — 2026-12-07
+
+Completed final repository hardening, fresh-setup verification, browser QA fixes, and complete handover docs:
+
+- Added idempotent demo seeder (`scripts/seed_dev_data.py` + `tests/unit/test_seed_dev_data.py`) and fixed `starter.py` NLTK path resolution for isolated fresh-DB builds.
+- Executed real Chromium verification across `1280x800` desktop and `375x700` mobile Light/Dark themes and fixed mobile `/media` table containment, `/chat` above-fold composer + persistent suggestion dismissal, missing `.visually-hidden` utility rule, modal layout/Watch/Image/Related sizing, and Dark mode tile contrast (`docs/MANUAL_QA.md`).
+- Updated complete documentation (`README.md`, `THIRD_PARTY_NOTICES.md`, `docs/ARCHITECTURE.md` with Mermaid flow diagram, `docs/API.md`, `docs/DATA_MODEL.md`, `docs/DECISIONS.md` incl. `"Proposed, not built"`, `docs/MANUAL_QA.md`, and `docs/reports/FINAL.md`).
+- Verified fresh temporary SQLite DB (`2000` starter definitions + demo data, `integrity_check=ok`), `node --check` on all JS modules, `python scripts/check_gate.py --phase FINAL` (**144 passed**, 0 static violations, 197 files formatted), and `python scripts/smoke_test.py --phase FINAL`.
+
+Full evidence: `docs/reports/FINAL.md`.
 
 ### P4c — 2026-12-07
 

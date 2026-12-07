@@ -201,8 +201,10 @@ async function loadPage() {
   byId("faults-content").hidden = true;
   try {
     const summary = await get("/api/faults/summary");
-    byId("faults-total-chip").textContent = `${summary.total_errors} errors logged`;
-    byId("faults-milestones-chip").textContent = `${summary.total_milestones} milestones unlocked`;
+    const errCount = summary.total_errors || 0;
+    const msCount = summary.total_milestones || 0;
+    byId("faults-total-chip").textContent = `${errCount} ${errCount === 1 ? "error" : "errors"} logged`;
+    byId("faults-milestones-chip").textContent = `${msCount} ${msCount === 1 ? "milestone" : "milestones"} unlocked`;
     byId("faults-streak-hint").textContent = `${summary.streak_target} clean messages unlocks a milestone`;
     renderCategories(summary);
     renderMilestones(summary);

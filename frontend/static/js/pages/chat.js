@@ -176,6 +176,7 @@ function suggestionChip(item) {
   });
 
   wrap.append(wordBtn, hint, insertBtn, pinBtn);
+  wordBtn.title = item.hint || "";
   return wrap;
 }
 
@@ -346,7 +347,6 @@ async function sendMessage() {
     scrollThreadToBottom();
     byId("chat-title").textContent = payload.session.title;
     input.value = "";
-    suggestionsDismissed = false;
     if (payload.user_message.meta?.used_targets?.length) {
       document.dispatchEvent(new CustomEvent("lexidia:review-changed"));
     }

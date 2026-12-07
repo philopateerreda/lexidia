@@ -34,31 +34,33 @@ function loadWidgetScript() {
   return widgetLoader;
 }
 
-export async function mountYouglishWatch({ lemma, linkEl, statusEl, mountEl }) {
+export async function mountYouglishWatch({ lemma, linkEl, statusEl, frameEl, mountEl }) {
+  const container = frameEl || mountEl;
   const word = String(lemma || "").trim();
   linkEl.href = buildYouglishUrl(word);
   if (!word) {
     statusEl.textContent = "Look up a word to watch real spoken clips.";
-    mountEl.hidden = true;
+    container.hidden = true;
     return;
   }
   if (document.body.dataset.youglishEnabled === "false") {
     statusEl.textContent = "Embedded YouGlish widget is disabled by settings. Use the external link to open spoken clips.";
-    mountEl.hidden = true;
+    container.hidden = true;
     return;
   }
   statusEl.textContent = "Loading YouGlish spoken clips…";
-  mountEl.hidden = true;
+  container.hidden = true;
   const ready = await loadWidgetScript();
   if (!ready || !window.YG?.Widget) {
     statusEl.textContent = "YouGlish widget could not load offline or in this view. Open YouGlish in a new tab to hear real speakers.";
-    mountEl.hidden = true;
+    container.hidden = true;
     return;
   }
   try {
-    mountEl.hidden = false;
+    container.hidden = false;
+    const width = Math.max(260, Math.min(540, Math.floor((container.clientWidth || 540) - 24)));
     const widget = new window.YG.Widget(mountEl.id, {
-      width: 560,
+      width,
       components: 9,
       events: {
         onFetchDone: (event) => {
@@ -67,14 +69,14 @@ export async function mountYouglishWatch({ lemma, linkEl, statusEl, mountEl }) {
             : `No embedded clips returned for "${word}". Try opening YouGlish directly.`;
         },
         onError: () => {
-          mountEl.hidden = true;
+          container.hidden = true;
           statusEl.textContent = "YouGlish embed reported an error. Use the external link above.";
         },
       },
     });
     if (typeof widget["fetch"] === "function") widget["fetch"](word, "english");
   } catch {
-    mountEl.hidden = true;
+    container.hidden = true;
     statusEl.textContent = "YouGlish widget could not initialize here. Use the Open in YouGlish button.";
   }
 }

@@ -70,7 +70,7 @@
   --styleguide-item-min: 160px;
   --chat-sessions-w: 248px;
   --chat-thread-min: 220px;
-  --chat-workspace-h: clamp(460px, calc(100vh - 185px), 740px);
+  --chat-workspace-h: clamp(420px, calc(100vh - 210px), 680px);
   --composer-max-h: 160px;
   --story-picker-max-h: 280px;
   --story-output-min: 200px;

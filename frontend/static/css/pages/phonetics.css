@@ -94,6 +94,7 @@
   background: var(--color-surface-2);
   border: var(--border-w) solid var(--color-border);
   border-radius: var(--radius-sm);
+  color: var(--color-text);
   cursor: pointer;
   display: grid;
   gap: var(--space-1);
@@ -188,12 +189,13 @@
   background: var(--color-surface-2);
   border: var(--border-w) solid var(--color-border);
   border-radius: var(--radius-md);
+  color: var(--color-text);
   cursor: pointer;
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3);
   text-align: left;
-  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease);
 }
 
 .phonetics-tile:hover {

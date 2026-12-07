@@ -1,17 +1,10 @@
 # Lexidia
 
-Lexidia is a local-first, single-user English-learning application. **P0, P1a, and P1b are implemented and verified.** The current application includes the foundation, a real offline dictionary, full-text search, vocabulary deck management, FSRS review, persistent mock/OpenAI-compatible chat, and NLP-validated story generation with a responsive Jinja2/vanilla-JavaScript interface. Calibration, media import, suggestions, characters, and all other P2a+ features remain intentionally absent.
+Lexidia is a local-first, single-user English vocabulary and conversation trainer built with FastAPI, synchronous SQLAlchemy 2.0, SQLite + FTS5, Alembic, spaCy, NLTK WordNet, CMUdict, FSRS, Jinja2, and vanilla JavaScript ES modules.
 
-## Requirements
+All implementation phases (**P0 through P4c and FINAL**) are complete and verified.
 
-- Python 3.11 or 3.12 for local development (the container uses Python 3.12).
-- Windows, Linux, or macOS. Command helpers automatically re-execute through the Windows `.venv`; on other platforms they use the active interpreter.
-- Approximately 1 GB of free disk space for Python packages, the spaCy medium English model, and lexical data.
-- Docker is optional.
-
-## Setup
-
-From the repository root:
+## Quick start (Windows PowerShell)
 
 ```powershell
 py -3.11 -m venv .venv
@@ -20,73 +13,110 @@ py -3.11 -m venv .venv
 python scripts/setup_nlp_data.py
 Copy-Item .env.example .env
 python scripts/build_starter_dictionary.py
-```
-
-`setup_nlp_data.py` installs `en_core_web_md` when needed, downloads WordNet into `data/cache/nltk_data`, and verifies spaCy vectors, WordNet lookups, and cmudict pronunciations. Model installation is the only setup step that may need network access.
-
-With no files in `data/raw/`, the starter builder creates 2,000 real WordNet definitions for common WordNet lemmas, with cmudict-derived IPA, `wordfreq` Zipf scores, and explicitly approximate CEFR bands. It also imports supported raw datasets when present. Repeating it is idempotent. The generated SQLite database is local runtime state and is ignored by Git.
-
-Edit `.env` for local paths or provider settings. Defaults use the deterministic offline mock LLM provider and `data/db/lexidia.db`. For an OpenAI-compatible server, set `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, optional `LLM_API_KEY`, and the primary or fast/smart models; timeout, token limit, and chat history are also configurable. `.env`, `.venv`, databases, backups, uploads, raw datasets, and caches are ignored by Git. Do not commit API keys.
-
-## Run
-
-```powershell
+python scripts/seed_dev_data.py
 python scripts/run_dev.py
 ```
 
-The launcher applies migrations and starts Uvicorn on `127.0.0.1` by default. Open <http://127.0.0.1:8000/dictionary>. API documentation is at <http://127.0.0.1:8000/docs>. Do not expose this single-user, unauthenticated application publicly.
+Open **http://127.0.0.1:8000/dictionary** (Swagger API docs at **http://127.0.0.1:8000/docs**).
 
-The supported workflows are:
+- `scripts/setup_nlp_data.py` installs/verifies `en_core_web_md`, downloads WordNet into `data/cache/nltk_data/`, and verifies `cmudict` + `wordfreq`.
+- `scripts/build_starter_dictionary.py` creates 2,000 real offline WordNet definitions with CMUdict IPA, Zipf scores, and approximate frequency-band CEFR labels when `data/raw/` is empty, and also ingests supported raw datasets automatically.
+- `scripts/seed_dev_data.py` idempotently seeds clearly labeled `[Demo]` deck cards, a sample chat, a public-domain text import excerpt, sample fault logs, and one unlocked milestone.
 
-- **Dictionary:** live ranked search, single-word and phrase lookup, definitions, examples, collocations, IPA, approximate/source CEFR labels, and Add/In-deck state.
-- **Review:** due-only learning cards, cloze context, Space to reveal, keys 1–4 for Again/Hard/Good/Easy, real FSRS interval previews, progress, and UTC-day new-card limits.
-- **Words:** text/status filters, pagination, status changes, ignore, and permanent removal.
-- **Chat:** free-chat sessions, complete persisted threads, bounded provider history, Enter/Shift+Enter composer behavior, typing/error/retry states, and provider/model metadata.
-- **Stories:** genre and word-count controls, automatic due/low-mastery selection or an explicit learning-word picker, marked output, one correction attempt, and truthful found/missing feedback.
-- Double-click a word or select one to three words to open the shared lookup modal, including inside definitions, chat, and stories. Chat/story captures preserve sentence context and provenance.
+## Implemented workflows
 
-## Dictionary imports
+- **Dictionary (`/dictionary`):** Ranked FTS5 prefix search, spaCy lemma & multi-word phrase lookup, collocations, IPA, CEFR/approximate indicators, and click-to-save cards.
+- **Word Modal v4 (global via card click or 1–3 word selection):** Five keyboard-accessible tabs (`Definition` with Synonym Contrast & Picture It insights, `Context` with provenance sentence, `Watch` with `YOUGLISH_ENABLED`-gated clips + external fallback, `Image` with editable prompt & UUID SVG/PNG cache, and `Related` compact Cytoscape graph).
+- **Review (`/review`):** Real `fsrs` 6.3.4 cloze cards (`Space` reveal, keys `1`–`4` for Again/Hard/Good/Easy), interval previews, and UTC-day new-card limits.
+- **Words (`/words`):** Searchable/filterable vocabulary spine, learning/known/ignored status control, target pinning (`is_target`), mastery progress bars, and deletion.
+- **Calibration (`/calibration`):** Interactive A2–C2 reading passages with clickable tokens, live word capture, and honest approximate CEFR band assessment.
+- **Chat (`/chat`):** Persistent conversations, built-in & custom persona selection, target-usage tracking, cooldown-gated implicit FSRS `Good` credit, compact word-suggestion strip, media-grounded mode, and browser TTS voice playback.
+- **Stories (`/stories`):** Smart-tier stories woven around due/low-mastery or custom-picked deck words with spaCy validation and one automated correction retry.
+- **Import (`/media`):** `.srt` / `.txt` upload with cue cleaning, Krashen *i+1* Zipf/CEFR word ranking, Top-25 deck import, and condensed smart-tier theme/synopsis summaries.
+- **Characters (`/characters`):** Three protected built-in AI personas (`Maya`, `Julian`, `Elena`) plus custom character CRUD and browser Web Speech voice previews.
+- **Faults (`/faults`):** Silent background chat error analysis (`FastAPI BackgroundTasks`), recurring categories (`11` fixed classes), mastery penalty for matched words, 15-turn clean-streak milestones, and personalized `fix_sentence` + `choose_correct` drills.
+- **Word Map (`/wordmap`):** Vector-backed interactive graph (`Cytoscape.js` 3.30.2 vendored locally) merging WordNet relations, learner context/chat co-occurrence, and normalized `float32` `matrix @ vec` cosine similarity (`data/cache/word_vectors.npz`).
+- **Phonetics (`/phonetics`):** Grouped General American IPA chart, persistent `IPA` vs. `Simple symbols` toggle, CMUdict word breakdown, minimal pairs + symbol match drills (with optional Zipf-filtered 1-phoneme-diff expansion), and Web Speech TTS playback (microphone pronunciation scoring is intentionally out of scope).
 
-```powershell
-python scripts/import_dictionary.py D:\path\oxford.csv --format auto
-python scripts/import_dictionary.py D:\path\kaikki.jsonl.gz --format kaikki --minimum-zipf 2.0
-python scripts/import_dictionary.py D:\path\dictionary.csv --format generic
-python scripts/enrich_cefr.py D:\path\cefr.csv
-python scripts/enrich_ipa.py D:\path\ipa.csv
-python scripts/build_starter_dictionary.py --include-starter
-```
+## Importing optional Kaggle & Kaikki datasets (`data/raw/`)
 
-CSV schemas are auto-detected. Kaikki JSONL and gzip JSONL are streamed and filtered. Dictionary inserts are trimmed, deduplicated by lowercase headword plus definition, Zipf-enriched, chunked, and followed by a safe FTS5 rebuild. CEFR and IPA enrichment update existing definitions idempotently.
+All external datasets are optional and never bundled in Git. Drop supported files into `data/raw/` and run the corresponding script(s):
 
-## Verification
+1. **Oxford Vocabulary with IPA & Collocations (`oxford-english-vocabulary-with-ipa-and-collocations`)**
+   Place the CSV in `data/raw/` (e.g., `data/raw/oxford_vocabulary.csv`) and run:
+   ```powershell
+   python scripts/import_dictionary.py data/raw/oxford_vocabulary.csv --format oxford
+   python scripts/enrich_ipa.py data/raw/oxford_vocabulary.csv
+   ```
+2. **10,000 English Words CEFR-Labelled (`10-000-english-words-cerf-labelled`)**
+   Place the CSV in `data/raw/` (e.g., `data/raw/cefr_words.csv`) and enrich existing dictionary entries idempotently:
+   ```powershell
+   python scripts/enrich_cefr.py data/raw/cefr_words.csv
+   ```
+3. **Kaikki / Wiktionary JSONL / JSONL.GZ**
+   Place `raw-wiktextract-data.jsonl.gz` in `data/raw/` and stream-filter English entries by Zipf frequency:
+   ```powershell
+   python scripts/import_dictionary.py data/raw/raw-wiktextract-data.jsonl.gz --format kaikki --minimum-zipf 2.0
+   ```
+4. **CEFR-Levelled English Texts (`cefr-levelled-english-texts`)**
+   Save the CSV (with `text` and `label`/`cefr` columns) locally and load extra reading calibration passages using `backend.app.services.vocab.calibration_passages.import_calibration_texts_csv(path)` or drop dictionary CSVs into `data/raw/` before running `python scripts/build_starter_dictionary.py`.
+
+Re-running any importer is idempotent; definition records deduplicate on `(headword_lower, definition)` and trigger/rebuild SQLite FTS5 automatically.
+
+## Environment configuration (`.env`)
+
+Copy `.env.example` to `.env`. Defaults run 100% offline with deterministic mock LLM and SVG placeholder images.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ENV` | `dev` | Application environment (`dev` enables `/dev/styleguide`; `test`/`prod` disable it). |
+| `HOST` | `127.0.0.1` | Bind host for `scripts/run_dev.py` (keep loopback-only). |
+| `PORT` | `8000` | Listen port for Uvicorn. |
+| `DATABASE_URL` | `sqlite:///.../data/db/lexidia.db` | Synchronous SQLAlchemy SQLite database URL. |
+| `DATA_DIR` | `.../data` | Root directory for DB, NLTK cache, image cache, vector `.npz`, and uploads. |
+| `LLM_PROVIDER` | `mock` | `mock` (offline deterministic) or `openai_compatible`. |
+| `LLM_BASE_URL` | `http://127.0.0.1:11434/v1` | OpenAI-compatible API base URL (Ollama, LM Studio, vLLM, OpenAI, etc.). |
+| `LLM_API_KEY` | *(empty)* | Optional bearer secret (`SecretStr`, never logged or returned). |
+| `LLM_MODEL` | `mock` | Default model identifier. |
+| `LLM_FAST_MODEL` | *(falls back to `LLM_MODEL`)* | Optional fast-tier model (chat, suggestions, fault judge, drill choices). |
+| `LLM_SMART_MODEL` | *(falls back to `LLM_MODEL`)* | Optional smart-tier model (stories, summaries, fault analysis, contrasts, scenes). |
+| `LLM_TIMEOUT_SECONDS` | `60` | HTTP client timeout in seconds. |
+| `LLM_MAX_TOKENS` | `512` | Max tokens per completion. |
+| `IMAGE_PROVIDER` | `placeholder` | `placeholder` (offline SVG cue) or `openai_compat` (`/images/generations`). |
+| `IMAGE_BASE_URL` | *(empty)* | Base URL for `openai_compat` image backend. |
+| `IMAGE_API_KEY` | *(empty)* | Optional image bearer secret (`SecretStr`). |
+| `IMAGE_MODEL` | *(empty)* | Optional remote image model identifier. |
+| `SPACY_MODEL` | `en_core_web_md` | spaCy English pipeline with medium word vectors. |
+| `NLP_LAZY_LOAD` | `false` | Defer spaCy loading until first request when `true`. |
+| `MAX_UPLOAD_MB` | `5` | Maximum upload size for `.srt` / `.txt` media imports. |
+| `YOUGLISH_ENABLED` | `true` | Enable in-modal YouGlish widget on the Watch tab (external link always stays active). |
+| `DAILY_NEW_CARD_LIMIT` | `20` | Daily FSRS new cards allowance counted from UTC-midnight first reviews. |
+| `CHAT_HISTORY_MESSAGES` | `20` | Maximum recent chat messages included in outbound LLM context. |
+| `TARGET_WORD_LIMIT` | `20` | Maximum simultaneous pinned chat target words. |
+| `MASTERY_GAIN` | `0.25` | Incremental mastery gain when a learning word is used naturally in chat. |
+| `IMPLICIT_REVIEW_COOLDOWN_HOURS` | `12` | Minimum hours between implicit `Good` FSRS reviews from chat usage. |
+| `MEDIA_SUMMARY_WORD_BUDGET` | `1200` | Condensed transcript word budget fed into smart-tier media summaries. |
+
+## Security & privacy notes
+
+- **Local single-user design:** No authentication is built; always bind on `127.0.0.1` and never expose Lexidia directly to untrusted networks.
+- **Prompt injection defense:** Learner chat messages, definitions, and uploaded subtitle excerpts are delimited strictly inside `<untrusted_text>` blocks in Jinja prompts.
+- **XSS & DOM boundary:** Only `core/api.js` calls `fetch()`; all dynamic text uses `textContent`, except `renderMarked()` which HTML-escapes first before converting only `**target**` spans. Placeholder SVGs escape text with `xml.sax.saxutils.escape`.
+- **Upload & cache safety:** Uploads verify extension whitelist (`.srt`, `.txt`), byte ceiling (`MAX_UPLOAD_MB`), defensive decoding, and UUID storage names inside `data/uploads/`. Cached images use UUID filenames inside `data/cache/images/` and reject path traversal.
+- **Credential secrecy:** `LLM_API_KEY` and `IMAGE_API_KEY` use `SecretStr`, are never returned by HTTP endpoints, and external HTTP failures sanitize errors cleanly.
+
+## Verification & operations
 
 ```powershell
 python scripts/migrate.py
-python scripts/check_gate.py --phase P1b
-python scripts/smoke_test.py --phase P1b
+python scripts/check_gate.py --phase FINAL
+python scripts/smoke_test.py --phase FINAL
 python scripts/backup_db.py
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m ruff check .
 ```
 
-The gate checks layout, Python size/hygiene/signatures, architectural layering, FSRS import confinement, frontend banned constructs, Ruff lint/format, and all 90 tests. The finite smoke test owns and terminates its Uvicorn subprocess; it verifies all five pages, dictionary/vocabulary/review regressions, persistent chat, marked/NLP-validated stories, exact OpenAPI scope, and later-route 404s against isolated seeded data with real spaCy and FSRS.
-
-## Project layout
-
-- `backend/app/core`: settings, constants, SQLite transactions, logging, errors, and dependencies.
-- `backend/app/models` and `backend/migrations`: users, dictionary, vocabulary, review logs, chat, FTS5, and three Alembic revisions.
-- `backend/app/services/dictionary`: source detection, streaming importers, starter generation, enrichment, storage, and search.
-- `backend/app/services/flashcards`: real `fsrs` adapter and deck scheduling; no handwritten SRS algorithm.
-- `backend/app/services/chat` and `backend/app/services/story`: prompt/history orchestration, atomic exchanges, deck selection, and target validation.
-- `backend/app/llm`: frozen provider interface, synchronous OpenAI-compatible/mock providers, strict prompts, and validated completion service.
-- `backend/app/nlp`: process-wide spaCy, text analysis, frequency, and pronunciation.
-- `frontend`: Jinja templates, token-based BEM CSS, and vanilla JavaScript ES modules.
-- `scripts`: setup, migration, launch, import, backup, gate, and bounded smoke tools.
-- `tests`: offline unit and integration coverage using real local lexical resources.
-- `docs`: architecture, API, data model, decisions, QA, progress, and phase reports.
-- `data`: generated local state; runtime data is not committed.
-
-See [API](docs/API.md), [Architecture](docs/ARCHITECTURE.md), [Data model](docs/DATA_MODEL.md), [Manual QA](docs/MANUAL_QA.md), [Decisions](docs/DECISIONS.md), [Progress](docs/PROGRESS.md), and the [P1b report](docs/reports/P1b.md).
+- `check_gate.py --phase FINAL` verifies root layout, AST size (`<= 320` lines/module, `<= 55` lines/function), dependency layering, `fsrs` isolation in `scheduler.py`, frontend boundaries, Ruff lint + format, and the full `pytest` suite.
+- `smoke_test.py --phase FINAL` launches an isolated Uvicorn subprocess against a fresh migrated/seeded temp database and verifies every HTML page, static asset, vendored Cytoscape bundle, OpenAPI surface, FTS search/lookup, FSRS scheduling, chat + background fault analysis, stories, calibration, media import/summarize, characters CRUD, image caching, vector Word Map, and phonetics drills before tearing down the child cleanly.
 
 ## Docker
 
@@ -95,8 +125,8 @@ docker compose config
 docker compose up --build
 ```
 
-The image runs as non-root and Compose publishes only on host loopback at `127.0.0.1:8000`. Docker runtime remains unverified on the current Windows host because its Linux daemon is unavailable.
+The container runs as a non-root user publishing exclusively on host loopback `127.0.0.1:8000`. Note: Docker runtime execution was unverified on the build Windows host because its Linux daemon was unavailable (`docker compose config` syntax passed in P0).
 
-## License
+## Documentation & license
 
-Code is MIT licensed. See `LICENSE` and `THIRD_PARTY_NOTICES.md` for dependency, model, and lexical-data notices.
+See [API](docs/API.md), [Architecture](docs/ARCHITECTURE.md), [Data model](docs/DATA_MODEL.md), [Manual QA](docs/MANUAL_QA.md), [Decisions](docs/DECISIONS.md), [Progress](docs/PROGRESS.md), [FINAL report](docs/reports/FINAL.md), `LICENSE` (MIT), and `THIRD_PARTY_NOTICES.md`.

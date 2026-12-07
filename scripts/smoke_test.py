@@ -84,6 +84,7 @@ P4C_PATHS = P4B_PATHS | {
     "/api/phonetics/drills/symbol-match",
     "/api/phonetics/drills/minimal-pairs",
 }
+FINAL_PATHS = P4C_PATHS
 
 
 def _free_port() -> int:
@@ -827,6 +828,44 @@ def _verify_p4c(client: httpx.Client, base_url: str, process: subprocess.Popen[b
     print("P4c phonetics chart, cmudict lookup, and drills verified")
 
 
+def _verify_final(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != FINAL_PATHS:
+        raise AssertionError("FINAL OpenAPI surface differs from expected full application scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    for page, marker in (
+        ("/calibration", "calibration-passages"),
+        ("/media", "media-upload-form"),
+        ("/characters", "character-form"),
+        ("/faults", "faults-drill-category"),
+        ("/wordmap", "wordmap-query"),
+        ("/phonetics", "phonetics-word-input"),
+    ):
+        resp = client.get(f"{base_url}{page}")
+        if resp.status_code != 200 or marker not in resp.text:
+            raise AssertionError(f"FINAL page {page} missing marker {marker}.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    _verify_p3b_features(client, base_url)
+    _verify_p3c_images(client, base_url, lemma)
+    _verify_p4a_faults(client, base_url)
+    _verify_p4b_wordmap(client, base_url, lemma)
+    _verify_p4c_phonetics(client, base_url)
+    if client.get(f"{base_url}/dev/styleguide").status_code != 404:
+        raise AssertionError("Dev-only styleguide unexpectedly exposed in FINAL test mode.")
+    print(json.dumps(payload, sort_keys=True))
+    print("FINAL verification: every page, API group, asset, and workflow passed")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -846,7 +885,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b", "P4c"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b", "P4c", "FINAL"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -877,6 +916,7 @@ def _run_smoke(phase: str) -> None:
                         "P4a": _verify_p4a,
                         "P4b": _verify_p4b,
                         "P4c": _verify_p4c,
+                        "FINAL": _verify_final,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -896,7 +936,20 @@ def main() -> int:
     parser.add_argument(
         "--phase",
         required=True,
-        choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b", "P4c"),
+        choices=(
+            "P0",
+            "P1a",
+            "P1b",
+            "P2a",
+            "P2b",
+            "P3a",
+            "P3b",
+            "P3c",
+            "P4a",
+            "P4b",
+            "P4c",
+            "FINAL",
+        ),
     )
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)

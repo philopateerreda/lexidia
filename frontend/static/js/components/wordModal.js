@@ -47,7 +47,7 @@ function resetTabStates() {
   relatedLoadedForLemma = "";
   imagesState = null;
   selectedPreviewImageId = null;
-  byId("word-modal-youglish-mount").hidden = true;
+  byId("word-modal-youglish-frame").hidden = true;
   clear(byId("word-modal-youglish-mount"));
   clear(byId("word-modal-related-canvas"));
   clear(byId("word-modal-related-chips"));
@@ -84,6 +84,7 @@ function switchTab(tabName) {
       lemma: currentLookup.lemma,
       linkEl: byId("word-modal-youglish-link"),
       statusEl: byId("word-modal-youglish-status"),
+      frameEl: byId("word-modal-youglish-frame"),
       mountEl: byId("word-modal-youglish-mount"),
     });
   }

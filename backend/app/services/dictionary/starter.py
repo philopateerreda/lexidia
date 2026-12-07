@@ -10,6 +10,7 @@ from nltk.corpus import wordnet as wn
 from sqlalchemy.orm import Session
 from wordfreq import top_n_list
 
+from backend.app.core.config import PROJECT_ROOT
 from backend.app.core.constants import (
     FREQUENCY_LANGUAGE,
     STARTER_CANDIDATE_LIMIT,
@@ -53,8 +54,18 @@ def approximate_cefr(zipf_score: float) -> str:
     return "C2"
 
 
+def _ensure_nltk_path(data_dir: Path | None) -> None:
+    candidates = [PROJECT_ROOT / "data" / "cache" / "nltk_data"]
+    if data_dir is not None:
+        candidates.insert(0, data_dir / "cache" / "nltk_data")
+    for path in candidates:
+        if path.exists() and str(path) not in nltk.data.path:
+            nltk.data.path.insert(0, str(path))
+
+
 def iter_starter_records(limit: int = STARTER_WORD_COUNT) -> Iterator[DictionaryRecord]:
     """Select frequent WordNet lemmas with cmudict pronunciations and real glosses."""
+    _ensure_nltk_path(None)
     pronunciations = cmudict.dict()
     wordnet_lemmas = set(wn.all_lemma_names())
     emitted = 0

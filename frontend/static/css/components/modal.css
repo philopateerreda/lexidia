@@ -7,8 +7,14 @@
   margin: auto;
   max-height: calc(100vh - var(--space-6));
   max-width: var(--modal-max);
+  overflow: hidden;
   padding: 0;
   width: calc(100% - var(--space-5));
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .modal::backdrop {
@@ -21,6 +27,7 @@
   background: var(--color-surface);
   border-bottom: var(--border-w) solid var(--color-border);
   display: flex;
+  flex: 0 0 auto;
   gap: var(--space-4);
   justify-content: space-between;
   padding: var(--space-5);
@@ -41,10 +48,14 @@
 
 .modal__body {
   display: grid;
+  flex: 1 1 auto;
   gap: var(--space-4);
-  max-height: calc(100vh - 230px);
+  isolation: isolate;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-5);
+  position: relative;
+  z-index: 1;
 }
 
 .modal__footer {
@@ -52,10 +63,13 @@
   background: var(--color-surface-2);
   border-top: var(--border-w) solid var(--color-border);
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: space-between;
   padding: var(--space-4) var(--space-5);
+  position: relative;
+  z-index: 2;
 }
 
 .modal__footer-actions {
@@ -217,12 +231,22 @@
   justify-content: space-between;
 }
 
-.modal__watch-mount {
+.modal__watch-frame {
   background: var(--color-surface);
   border: var(--border-w) solid var(--color-border);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  color-scheme: light;
+  contain: layout paint;
+  isolation: isolate;
+  max-height: 270px;
+  overflow: auto;
   padding: var(--space-2);
+  position: relative;
+}
+
+.modal__watch-mount {
+  min-height: 180px;
+  width: 100%;
 }
 
 .modal__image-notice {
@@ -235,26 +259,27 @@
 
 .modal__image-stage {
   align-items: center;
-  aspect-ratio: 16 / 9;
   background: var(--color-surface-2);
   border: var(--border-w) solid var(--color-border);
   border-radius: var(--radius-md);
   display: flex;
   justify-content: center;
+  max-height: 220px;
+  min-height: 84px;
   overflow: hidden;
   padding: var(--space-2);
   position: relative;
 }
 
 .modal__image-empty {
-  padding: var(--space-4);
+  padding: var(--space-3);
   text-align: center;
 }
 
 .modal__image-img {
   border-radius: var(--radius-sm);
   display: block;
-  height: 100%;
+  max-height: 204px;
   object-fit: contain;
   width: 100%;
 }

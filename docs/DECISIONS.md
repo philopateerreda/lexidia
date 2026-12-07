@@ -123,3 +123,17 @@ Mastery progress bars in Words and Word Modal use native semantic `<progress>` e
 ## D029: Overlay live deck mastery atop LRU-cached Word Map graph topologies
 
 `services/wordmap/service.py` caches static `(data_dir, user_id, lemma, depth, max_nodes)` graph topology in a bounded `OrderedDict` LRU while hydrating `in_deck`, `status`, and `mastery` from SQLite per request so saved cards or ratings appear immediately without recomputing `word_vectors.npz` dot products.
+
+## D030: Reuse CMUdict General American inventory with explicit browser-TTS scope boundaries
+
+Phonetics lookup and drills derive ARPABET and IPA directly from packaged `cmudict` plus curated `data/seeds/phonetics/` mappings, while minimal-pair expansion scans a bounded Zipf-filtered common-word index once per process (`_discover_cmudict_pairs`). Audio output uses Web Speech TTS and explicitly omits client-side acoustic scoring.
+
+## Proposed, not built
+
+The following capabilities were intentionally excluded to keep Lexidia single-user, offline-capable, maintainable, and fast on local workstations:
+
+1. **Multi-user authentication & cloud sync:** Local user ID `1` only; exposing over untrusted networks requires adding external reverse-proxy auth or multi-tenant sessions later.
+2. **Acoustic microphone pronunciation scoring:** Phonetics pairs browser TTS listening with CMUdict phonemic breakdowns; real forced-alignment phoneme scoring requires an external speech/ASR model and WebRTC audio capture.
+3. **Distributed job queues (Celery / Redis / RQ):** Silent fault analysis runs cleanly inside FastAPI `BackgroundTasks` with SQLite `BEGIN IMMEDIATE` retries without extra daemon dependencies.
+4. **Frontend JS bundler / SPA framework (React / Vite / Tailwind):** Vanilla ES modules, Jinja2 templates, CSS custom property tokens, and a single vendored Cytoscape UMD bundle keep builds instant and auditable with zero Node runtime dependencies.
+5. **Importing legacy `textAnalytics` runtime code:** Only data schemas and domain requirements were audited; the legacy folder remains untouched and strictly read-only.

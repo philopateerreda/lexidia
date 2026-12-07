@@ -225,8 +225,10 @@
   border-top: var(--border-w) solid var(--color-border);
   display: grid;
   flex: 0 0 auto;
-  gap: var(--space-2);
-  padding: var(--space-2-5) var(--space-4);
+  gap: var(--space-1-5);
+  max-height: 112px;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-4);
 }
 
 .chat-suggestions__head {
@@ -282,12 +284,7 @@
 }
 
 .chat-suggestion__hint {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  max-width: 24ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: none;
 }
 
 .chat-typing,
