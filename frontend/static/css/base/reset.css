@@ -7,6 +7,7 @@
 html {
   color-scheme: light;
   min-width: var(--viewport-min);
+  scroll-behavior: smooth;
 }
 
 html[data-theme="dark"] {
@@ -83,7 +84,31 @@ svg {
 
 :focus-visible {
   outline: var(--focus-w) solid var(--color-focus);
-  outline-offset: var(--space-1);
+  outline-offset: 2px;
+}
+
+/* Custom sleek scrollbars */
+* {
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {

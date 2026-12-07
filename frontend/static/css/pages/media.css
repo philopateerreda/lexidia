@@ -15,26 +15,31 @@
 
 .media-dropzone {
   align-items: center;
-  background: var(--color-surface-2);
-  border: var(--focus-w) dashed var(--color-border-strong);
+  background: var(--color-input-bg);
+  border: 1.5px dashed var(--color-border-strong);
   border-radius: var(--radius-md);
   display: grid;
   gap: var(--space-2);
   justify-items: center;
-  padding: var(--space-5);
+  padding: var(--space-6) var(--space-5);
   text-align: center;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.media-dropzone:hover {
+  border-color: rgb(143 130 251 / 42%);
 }
 
 .media-dropzone--drag {
   background: var(--color-accent-soft);
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-tint);
 }
 
 .media-dropzone__icon {
   color: var(--color-accent);
-  height: var(--space-6);
-  width: var(--space-6);
+  height: 36px;
+  width: 36px;
 }
 
 .media-dropzone__title {
@@ -74,7 +79,12 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: space-between;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  transition: border-color var(--dur) var(--ease);
+}
+
+.media-history__item:hover {
+  border-color: var(--color-border-strong);
 }
 
 .media-history__info {
@@ -142,17 +152,25 @@
 .media-table th,
 .media-table td {
   border-bottom: var(--border-w) solid var(--color-border);
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-3) var(--space-3);
   text-align: left;
   vertical-align: top;
 }
 
 .media-table th {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: var(--letter-wide);
   text-transform: uppercase;
+}
+
+.media-table tbody tr {
+  transition: background var(--dur) var(--ease);
+}
+
+.media-table tbody tr:hover {
+  background: var(--color-surface-2);
 }
 
 .media-word__btn {
@@ -166,9 +184,11 @@
 
 .media-word__btn:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .media-word__context {
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   max-width: 44ch;
 }
@@ -176,8 +196,8 @@
 .media-word__context strong {
   background: var(--color-accent-soft);
   border-radius: var(--radius-xs);
-  color: var(--color-accent);
-  padding: 0 var(--space-1);
+  color: var(--color-accent-hover);
+  padding: 1px 5px;
 }
 
 @media (max-width: 680px) {

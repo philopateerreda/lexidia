@@ -16,8 +16,8 @@
 .phonetics-notation [aria-pressed="true"],
 .phonetics-drill-tabs [aria-pressed="true"] {
   background: var(--color-accent-soft);
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: rgb(143 130 251 / 42%);
+  color: var(--color-accent-hover);
 }
 
 .phonetics-notice {
@@ -39,7 +39,7 @@
 .phonetics-panel {
   align-content: start;
   display: grid;
-  gap: var(--space-3-5, var(--space-4));
+  gap: var(--space-4);
 }
 
 .phonetics-panel__head {
@@ -101,15 +101,18 @@
   min-width: 72px;
   padding: var(--space-2) var(--space-2-5);
   text-align: center;
-  transition: border-color var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 
 .phonetics-step-tile:hover {
-  border-color: var(--color-accent);
+  background: var(--color-surface-3);
+  border-color: rgb(143 130 251 / 42%);
+  transform: translateY(-1px);
 }
 
 .phonetics-step-tile__sym {
   color: var(--color-accent);
+  font-family: var(--font-mono);
   font-size: var(--text-md);
   font-weight: 700;
 }
@@ -145,7 +148,7 @@
 }
 
 .phonetics-drill-prompt {
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .phonetics-drill-audio-row {
@@ -157,21 +160,21 @@
 
 .phonetics-drill-options {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-2-5);
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
 
 .phonetics-option-btn {
   flex-direction: column;
   gap: var(--space-1);
-  min-height: 60px;
+  min-height: 62px;
   padding: var(--space-2-5);
 }
 
 .phonetics-feedback {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
 .phonetics-feedback__actions {
@@ -182,7 +185,7 @@
 .phonetics-chart-grid {
   display: grid;
   gap: var(--space-2-5);
-  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
 }
 
 .phonetics-tile {
@@ -195,12 +198,18 @@
   gap: var(--space-1);
   padding: var(--space-3);
   text-align: left;
-  transition: border-color var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
 }
 
 .phonetics-tile:hover {
-  border-color: var(--color-accent);
-  transform: translateY(-1px);
+  background: var(--color-surface-3);
+  border-color: rgb(143 130 251 / 42%);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
 }
 
 .phonetics-tile__top {
@@ -211,12 +220,13 @@
 
 .phonetics-tile__symbol {
   color: var(--color-accent);
+  font-family: var(--font-mono);
   font-size: var(--text-xl);
   font-weight: 700;
 }
 
 .phonetics-tile__arpabet {
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }

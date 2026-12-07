@@ -9,67 +9,73 @@
   font-weight: 600;
   gap: var(--space-1);
   line-height: 1.35;
-  padding: var(--space-1) var(--space-2-5);
+  padding: 4px 11px;
   white-space: nowrap;
 }
 
 .chip--accent {
   background: var(--color-accent-soft);
-  border-color: transparent;
+  border-color: rgb(143 130 251 / 24%);
   color: var(--color-accent);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .chip--success {
   background: var(--color-success-soft);
-  border-color: transparent;
+  border-color: rgb(52 211 153 / 22%);
   color: var(--color-success);
   font-weight: 650;
 }
 
 .chip--warning {
   background: var(--color-warning-soft);
-  border-color: transparent;
+  border-color: rgb(251 191 36 / 22%);
   color: var(--color-warning);
   font-weight: 650;
 }
 
 .chip--danger {
   background: var(--color-danger-soft);
-  border-color: transparent;
+  border-color: rgb(251 113 133 / 22%);
   color: var(--color-danger);
   font-weight: 650;
 }
 
 .chip--cefr-a {
   background: var(--color-cefr-a-bg);
-  border-color: transparent;
+  border-color: rgb(52 211 153 / 22%);
   color: var(--color-cefr-a-fg);
   font-weight: 700;
 }
 
 .chip--cefr-b {
   background: var(--color-cefr-b-bg);
-  border-color: transparent;
+  border-color: rgb(143 130 251 / 24%);
   color: var(--color-cefr-b-fg);
   font-weight: 700;
 }
 
 .chip--cefr-c {
   background: var(--color-cefr-c-bg);
-  border-color: transparent;
+  border-color: rgb(251 191 36 / 24%);
   color: var(--color-cefr-c-fg);
   font-weight: 700;
 }
 
 .chip--button {
   cursor: pointer;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
 }
 
 .chip--button:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-color: rgb(143 130 251 / 42%);
+  color: var(--color-text);
+  transform: translateY(-1px);
 }
 
 .chip-list {

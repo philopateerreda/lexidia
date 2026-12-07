@@ -4,16 +4,17 @@ function readThemePalette() {
   const styles = getComputedStyle(document.documentElement);
   const token = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
   return {
-    text: token("--color-text", "#1b1f2a"),
-    muted: token("--color-text-muted", "#5f6677"),
-    surface: token("--color-surface", "#ffffff"),
-    surfaceAlt: token("--color-surface-2", "#f0f2f7"),
-    border: token("--color-border-strong", "#cfd5e3"),
-    accent: token("--color-accent", "#4f46e5"),
+    bg: token("--color-input-bg", "#0c0d13"),
+    text: token("--color-text", "#f3f4f8"),
+    muted: token("--color-text-muted", "#9096ab"),
+    surface: token("--color-surface", "#111219"),
+    surfaceAlt: token("--color-surface-2", "#171923"),
+    border: token("--color-border-strong", "#2e3247"),
+    accent: token("--color-accent", "#8f82fb"),
     onAccent: token("--color-on-accent", "#ffffff"),
-    success: token("--color-success", "#138a5b"),
-    warning: token("--color-warning", "#b7791f"),
-    danger: token("--color-danger", "#c53030"),
+    success: token("--color-success", "#34d399"),
+    warning: token("--color-warning", "#fbbf24"),
+    danger: token("--color-danger", "#fb7185"),
   };
 }
 
@@ -27,10 +28,13 @@ function buildCytoscapeStyle(palette) {
         "border-color": palette.border,
         "border-width": 2,
         color: palette.text,
+        "font-family": "Plus Jakarta Sans, Inter, system-ui, sans-serif",
         "font-size": "12px",
         "font-weight": 600,
+        "text-outline-color": palette.bg,
+        "text-outline-width": 2.5,
         "text-valign": "bottom",
-        "text-margin-y": 6,
+        "text-margin-y": 7,
         width: "data(size)",
         height: "data(size)",
       },
@@ -55,37 +59,38 @@ function buildCytoscapeStyle(palette) {
       style: {
         "border-color": palette.text,
         "border-width": 3,
+        "font-size": "13px",
         "font-weight": 700,
       },
     },
     {
       selector: "edge",
       style: {
-        width: 2,
+        width: 1.8,
         "line-color": palette.border,
         "curve-style": "bezier",
-        opacity: 0.78,
+        opacity: 0.72,
       },
     },
     {
       selector: "edge[type = 'synonym']",
-      style: { "line-color": palette.success, width: 3 },
+      style: { "line-color": palette.success, width: 2.8, opacity: 0.85 },
     },
     {
       selector: "edge[type = 'antonym']",
-      style: { "line-color": palette.danger, "line-style": "dashed", width: 2 },
+      style: { "line-color": palette.danger, "line-style": "dashed", width: 2, opacity: 0.85 },
     },
     {
       selector: "edge[type = 'hypernym'], edge[type = 'hyponym']",
-      style: { "line-color": palette.accent, width: 2 },
+      style: { "line-color": palette.accent, width: 2, opacity: 0.82 },
     },
     {
       selector: "edge[type = 'cooccurrence']",
-      style: { "line-color": palette.warning, width: 2.2 },
+      style: { "line-color": palette.warning, width: 2.2, opacity: 0.82 },
     },
     {
       selector: "edge[type = 'vector']",
-      style: { "line-color": palette.muted, "line-style": "dotted", width: 1.5 },
+      style: { "line-color": palette.muted, "line-style": "dotted", width: 1.5, opacity: 0.65 },
     },
   ];
 }
@@ -148,6 +153,18 @@ export function renderWordGraph({
     },
     minZoom: 0.4,
     maxZoom: 2.2,
+  });
+
+  const handleThemeChange = () => {
+    if (!cy || cy.destroyed()) {
+      document.removeEventListener("lexidia:theme-changed", handleThemeChange);
+      return;
+    }
+    cy.style(buildCytoscapeStyle(readThemePalette()));
+  };
+  document.addEventListener("lexidia:theme-changed", handleThemeChange);
+  cy.on("destroy", () => {
+    document.removeEventListener("lexidia:theme-changed", handleThemeChange);
   });
 
   window.requestAnimationFrame(() => {

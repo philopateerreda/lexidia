@@ -45,7 +45,7 @@
 .story-picker__list {
   display: grid;
   gap: var(--space-2);
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
   max-height: var(--story-picker-max-h);
   overflow-y: auto;
 }
@@ -63,7 +63,13 @@
 }
 
 .story-picker__item:hover {
-  border-color: var(--color-accent);
+  background: var(--color-surface-3);
+  border-color: rgb(143 130 251 / 40%);
+}
+
+.story-picker__item:has(input:checked) {
+  background: var(--color-accent-soft);
+  border-color: rgb(143 130 251 / 42%);
 }
 
 .story-picker__item input {
@@ -92,7 +98,7 @@
 }
 
 .story-output {
-  padding: var(--space-5);
+  padding: var(--space-6);
 }
 
 .story-output__meta {
@@ -102,13 +108,13 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: space-between;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
   padding-bottom: var(--space-3);
 }
 
 .story-output__prose {
-  font-size: var(--text-lg);
-  line-height: 1.7;
+  font-size: 1.075rem;
+  line-height: 1.85;
   max-width: var(--prose-max);
   min-height: var(--story-output-min);
   overflow-wrap: anywhere;
@@ -117,10 +123,11 @@
 
 .story-output__prose strong {
   background: var(--color-accent-soft);
+  border: var(--border-w) solid rgb(143 130 251 / 26%);
   border-radius: var(--radius-xs);
-  color: var(--color-accent);
-  font-weight: 750;
-  padding: 1px var(--space-1-5);
+  color: var(--color-accent-hover);
+  font-weight: 700;
+  padding: 1px 6px;
 }
 
 .story-validation {
@@ -134,8 +141,8 @@
 
 .story-validation h3,
 .story-selected h3 {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  font-size: 0.7rem;
   letter-spacing: var(--letter-wide);
   margin-bottom: var(--space-2);
   text-transform: uppercase;
@@ -153,7 +160,7 @@
 
 .story-selected__list {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-2-5);
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
@@ -168,11 +175,13 @@
   gap: var(--space-1);
   padding: var(--space-3);
   text-align: left;
-  transition: border-color var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 
 .story-word:hover {
-  border-color: var(--color-accent);
+  background: var(--color-surface-3);
+  border-color: rgb(143 130 251 / 40%);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 560px) {

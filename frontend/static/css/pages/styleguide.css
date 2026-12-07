@@ -22,13 +22,16 @@
 }
 
 .styleguide__swatch {
-  border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
   min-height: calc(var(--space-7) * 2);
-  padding: var(--space-3);
+  padding: var(--space-4);
 }
 
 .styleguide__swatch--bg { background: var(--color-bg); }
 .styleguide__swatch--surface { background: var(--color-surface-2); }
-.styleguide__swatch--accent { background: var(--color-accent); color: var(--color-on-accent); }
-.styleguide__swatch--success { background: var(--color-success); color: var(--color-on-accent); }
-.styleguide__swatch--warning { background: var(--color-warning); color: var(--color-on-accent); }
+.styleguide__swatch--accent { background: var(--gradient-accent); color: var(--color-on-accent); }
+.styleguide__swatch--success { background: var(--color-success); color: #052e1e; }
+.styleguide__swatch--warning { background: var(--color-warning); color: #2d1b00; }

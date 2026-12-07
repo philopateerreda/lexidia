@@ -29,7 +29,7 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         response = client.get(path)
         assert response.status_code == 200
         assert landmark in response.text
-        assert 'data-theme="light"' in response.text
+        assert 'data-theme="dark"' in response.text
         assert "Mock provider" in response.text
         assert f"/static/js/core/shell.js?v={APP_VERSION}" in response.text
         assert response.text.count("<script>") == 1

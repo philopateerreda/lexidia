@@ -11,28 +11,37 @@
 .empty-state__icon {
   align-items: center;
   background: var(--color-accent-soft);
+  border: var(--border-w) solid rgb(143 130 251 / 25%);
   border-radius: var(--radius-pill);
+  box-shadow: 0 0 28px -4px var(--color-accent-glow);
   color: var(--color-accent);
   display: flex;
-  height: var(--space-7);
+  height: 54px;
   justify-content: center;
-  width: var(--space-7);
+  margin-bottom: var(--space-1);
+  width: 54px;
 }
 
 .empty-state__icon svg {
-  height: var(--space-5);
-  width: var(--space-5);
+  height: 24px;
+  width: 24px;
 }
 
 .empty-state__title {
   font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: var(--letter-tight);
 }
 
 .empty-state__description {
   color: var(--color-text-muted);
-  max-width: 52ch;
+  font-size: var(--text-sm);
+  max-width: 50ch;
 }
 
 .empty-state--error .empty-state__icon {
+  background: var(--color-danger-soft);
+  border-color: rgb(251 113 133 / 28%);
+  box-shadow: 0 0 24px -4px rgb(251 113 133 / 25%);
   color: var(--color-danger);
 }

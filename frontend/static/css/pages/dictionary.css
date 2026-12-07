@@ -1,7 +1,7 @@
 .dictionary__search {
   display: grid;
-  gap: var(--space-1-5);
-  margin-bottom: var(--space-4);
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
 }
 
 .dictionary__input-wrap {
@@ -10,21 +10,27 @@
 
 .dictionary__search-icon {
   color: var(--color-text-muted);
-  height: var(--icon-size);
-  left: var(--space-3);
+  height: 20px;
+  left: 16px;
   pointer-events: none;
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: var(--icon-size);
+  transition: color var(--dur) var(--ease);
+  width: 20px;
+}
+
+.dictionary__input-wrap:focus-within .dictionary__search-icon {
+  color: var(--color-accent);
 }
 
 .dictionary__hint {
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
   font-size: var(--text-xs);
 }
 
 .dictionary__count {
+  font-variant-numeric: tabular-nums;
   margin-bottom: var(--space-3);
 }
 
@@ -49,14 +55,19 @@
   display: flex;
   gap: var(--space-4);
   justify-content: space-between;
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   text-align: left;
-  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
   width: 100%;
 }
 
 .dictionary-result:hover {
-  border-color: var(--color-accent);
+  background: var(--color-surface-2);
+  border-color: rgb(143 130 251 / 38%);
   box-shadow: var(--shadow-hover);
   transform: translateY(-1px);
 }
@@ -76,20 +87,22 @@
 
 .dictionary-result__word {
   font-size: var(--text-lg);
-  font-weight: 750;
+  font-weight: 700;
+  letter-spacing: var(--letter-tight);
 }
 
 .dictionary-result__definition {
   color: var(--color-text-muted);
   display: -webkit-box;
   font-size: var(--text-sm);
+  line-height: 1.55;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .dictionary-result__chevron {
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
   flex: 0 0 auto;
   height: var(--icon-size);
   transition: transform var(--dur) var(--ease), color var(--dur) var(--ease);
@@ -98,5 +111,5 @@
 
 .dictionary-result:hover .dictionary-result__chevron {
   color: var(--color-accent);
-  transform: translateX(2px);
+  transform: translateX(3px);
 }

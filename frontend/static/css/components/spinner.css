@@ -1,14 +1,14 @@
 .spinner {
-  animation: spinner-spin calc(var(--dur) * 5) linear infinite;
-  border: var(--space-1) solid var(--color-accent-soft);
+  animation: spinner-spin 700ms linear infinite;
+  border: 2.5px solid var(--color-accent-soft);
   border-radius: var(--radius-pill);
   border-top-color: var(--color-accent);
-  height: var(--space-6);
-  width: var(--space-6);
+  height: 22px;
+  width: 22px;
 }
 
 .skeleton {
-  animation: skeleton-pulse calc(var(--dur) * 8) var(--ease) infinite alternate;
+  animation: skeleton-pulse 1.3s var(--ease) infinite alternate;
   background: var(--color-skeleton);
   border-radius: var(--radius-sm);
   min-height: var(--control-h);
@@ -19,6 +19,7 @@
   align-items: center;
   color: var(--color-text-muted);
   display: flex;
+  font-size: var(--text-sm);
   gap: var(--space-3);
   justify-content: center;
   padding: var(--space-6);
@@ -29,5 +30,5 @@
 }
 
 @keyframes skeleton-pulse {
-  to { opacity: 0.45; }
+  to { opacity: 0.4; }
 }
