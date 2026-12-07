@@ -6,44 +6,61 @@
 <header class="page-heading">
   <div class="page-heading__copy">
     <h1>Chat</h1>
-    <p class="page-heading__description">Practice English with your local tutor. Double-click or select up to three words in a message to save them with their sentence context.</p>
+    <p class="page-heading__description">Practice natural conversation. Learning words used genuinely in sentences earn mastery credit; double-click or highlight any word to inspect it.</p>
   </div>
-  <button class="button button--primary" id="chat-new" type="button">New chat</button>
+  <div class="page-heading__actions">
+    <button class="button" id="chat-new" type="button">New chat</button>
+  </div>
 </header>
 <div class="chat-layout">
   <aside class="card chat-sessions" aria-label="Chat sessions">
-    <h2 class="chat-sessions__title">Conversations</h2>
+    <div class="chat-sessions__head">
+      <h2 class="chat-sessions__title">Conversations</h2>
+    </div>
     <div class="loading-state" id="chat-sessions-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading chats…</span></div>
     <p class="chat-sessions__empty text-muted" id="chat-sessions-empty" hidden>No conversations yet.</p>
     <div class="chat-sessions__error" id="chat-sessions-error" role="alert" hidden>
       <p id="chat-sessions-error-text">Could not load conversations.</p>
-      <button class="button button--secondary" id="chat-sessions-retry" type="button">Retry</button>
+      <button class="button button--secondary button--small" id="chat-sessions-retry" type="button">Retry</button>
     </div>
     <nav class="chat-sessions__list" id="chat-session-list" aria-label="Saved conversations"></nav>
   </aside>
-  <section class="chat-workspace" aria-label="Current conversation">
-    <h2 class="chat-workspace__title" id="chat-title">New conversation</h2>
-    <div class="loading-state" id="chat-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Loading messages…</span></div>
-    <div class="card empty-state empty-state--error" id="chat-error" role="alert" hidden>
-      <p class="empty-state__description" id="chat-error-text">Could not load this chat.</p>
-      <button class="button button--secondary" id="chat-retry" type="button">Try again</button>
+  <section class="card chat-workspace" aria-label="Current conversation">
+    <header class="chat-workspace__header">
+      <h2 class="chat-workspace__title" id="chat-title">New conversation</h2>
+      <span class="chip" id="chat-message-badge">0 messages</span>
+    </header>
+    <div class="chat-workspace__scroll" id="chat-scroll">
+      <div class="loading-state" id="chat-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Loading messages…</span></div>
+      <div class="empty-state empty-state--error" id="chat-error" role="alert" hidden>
+        <p class="empty-state__description" id="chat-error-text">Could not load this chat.</p>
+        <button class="button button--secondary" id="chat-retry" type="button">Try again</button>
+      </div>
+      <div class="empty-state chat-empty" id="chat-empty">
+        <div class="empty-state__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H5l-3 2 1-5a9 9 0 1 1 18-5Z"/></svg>
+        </div>
+        <h3 class="empty-state__title">Start an English conversation</h3>
+        <p class="empty-state__description">Write below or pick a starter topic. Using your saved learning words naturally builds mastery.</p>
+        <div class="chip-list chat-empty__starters">
+          <button class="chip chip--button" type="button" data-starter="Let's talk about a morning habit I want to build this month.">Practice daily habits</button>
+          <button class="chip chip--button" type="button" data-starter="Could you ask me three questions about travel and give brief feedback on my answers?">Travel Q&amp;A</button>
+          <button class="chip chip--button" type="button" data-starter="I read an interesting article today about how cities design public parks.">Discuss an article</button>
+        </div>
+      </div>
+      <ol class="chat-thread" id="chat-thread" aria-live="polite" aria-label="Chat messages" hidden></ol>
+      <div class="chat-typing" id="chat-typing" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Lexidia is writing…</span></div>
     </div>
-    <div class="card empty-state" id="chat-empty">
-      <h3 class="empty-state__title">Start an English conversation</h3>
-      <p class="empty-state__description">Write below. A new session is created automatically when you send your first message.</p>
-    </div>
-    <ol class="chat-thread" id="chat-thread" aria-live="polite" aria-label="Chat messages"></ol>
-    <div class="chat-typing" id="chat-typing" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Lexidia is writing…</span></div>
     <div class="chat-composer-error" id="chat-send-error" role="alert" hidden>
       <span id="chat-send-error-text">Your message was not sent.</span>
-      <button class="button button--secondary" id="chat-send-retry" type="button">Retry</button>
+      <button class="button button--secondary button--small" id="chat-send-retry" type="button">Retry</button>
     </div>
     <form class="chat-composer" id="chat-composer">
       <label class="input__label" for="chat-input">Your message</label>
       <textarea class="input chat-composer__input" id="chat-input" rows="1" maxlength="8000" placeholder="Write in English…" required></textarea>
       <div class="chat-composer__footer">
         <span class="text-muted">Enter to send · Shift+Enter for a new line</span>
-        <button class="button button--primary" id="chat-send" type="submit">Send</button>
+        <button class="button" id="chat-send" type="submit">Send</button>
       </div>
     </form>
   </section>

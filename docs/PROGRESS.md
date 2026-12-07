@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b**.
-- P1b is implemented and verified. It adds the synchronous LLM layer, persistent free chat, and generated/NLP-validated stories. Calibration, media, suggestions, characters, and all other P2a+ routes/tables remain absent.
+- Completed phases: **P0, P1a, P1b, P2a**.
+- P2a is implemented and verified. It adds approximate CEFR calibration (`20261207_0004`), target word pinning with configurable cap, chat usage mastery tracking with meta-question guard and cooldown-gated implicit FSRS reviews, and a comprehensive UI/UX polish across all pages and components.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,18 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P2a — 2026-12-07
+
+Implemented the complete P2a vertical slice and global UI/UX polish:
+
+- Added `20261207_0004_user_calibration` (`users.cefr_estimate`, `users.calibrated_at`, and CEFR check constraint).
+- Seeded three A2–C2 calibration passages (`data/seeds/calibration_passages.json`), optional Kaggle CEFR text CSV importer helper, `POST /api/calibration/sessions`, `POST /api/calibration/{session_id}/submit`, and `GET /api/calibration/status`, labeling all CEFR results explicitly as approximate.
+- Added `PUT /api/words/{word_id}/target` (cap `TARGET_WORD_LIMIT=20`), shared spaCy `match_targets` in `nlp/analyzer.py`, `is_meta_question` guard, mastery updates (`MASTERY_GAIN=0.25`), `meta.used_targets` recording, and cooldown-gated (`IMPLICIT_REVIEW_COOLDOWN_HOURS=12`) implicit `Good` FSRS reviews via `scheduler.py`.
+- Upgraded shell, typography, modal, dictionary, bounded chat workspace, review card, words table, stories layout, and built `/calibration` with clickable tokens and band breakdowns.
+- Verified with `python scripts/check_gate.py --phase P2a` (**100 passed**), `python scripts/smoke_test.py --phase P2a`, `python scripts/migrate.py`, `node --check`, and real browser inspection across light/dark desktop and 375px mobile.
+
+Full evidence: `docs/reports/P2a.md`.
 
 ### P1b — 2026-12-06
 

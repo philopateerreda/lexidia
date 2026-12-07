@@ -19,6 +19,7 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         ("/words", 'id="words-query"'),
         ("/chat", 'id="chat-input"'),
         ("/stories", 'id="story-form"'),
+        ("/calibration", 'id="calibration-passages"'),
     ):
         response = client.get(path)
         assert response.status_code == 200
@@ -27,7 +28,7 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         assert "Mock provider" in response.text
         assert f"/static/js/core/shell.js?v={APP_VERSION}" in response.text
         assert response.text.count("<script>") == 1
-        assert 'href="/calibration"' not in response.text
+        assert 'href="/calibration"' in response.text
         assert 'href="/media"' not in response.text
     for asset in (
         "/static/css/base/tokens.css",
@@ -36,8 +37,10 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         "/static/js/pages/review.js",
         "/static/js/pages/chat.js",
         "/static/js/pages/stories.js",
+        "/static/js/pages/calibration.js",
         "/static/css/pages/chat.css",
         "/static/css/pages/stories.css",
+        "/static/css/pages/calibration.css",
     ):
         assert client.get(asset).status_code == 200
 

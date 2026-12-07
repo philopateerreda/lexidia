@@ -123,6 +123,9 @@ function initializeStories() {
   });
   byId("story-retry").addEventListener("click", () => generate(lastPayload));
   byId("story-picker-retry").addEventListener("click", loadDeck);
+  byId("story-picker-clear").addEventListener("click", () => {
+    byId("story-picker-list").querySelectorAll("input:checked").forEach((box) => { box.checked = false; });
+  });
   loadDeck();
 }
 

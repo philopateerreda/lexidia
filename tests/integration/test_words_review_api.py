@@ -95,12 +95,13 @@ def test_words_filters_pagination_and_validation(seeded_client: TestClient) -> N
     assert too_long.status_code == 422
 
 
-def test_future_calibration_and_media_routes_remain_absent(seeded_client: TestClient) -> None:
-    """P1b chat/story routes exist without prematurely exposing P2a/P3a surfaces."""
+def test_future_suggestions_and_media_routes_remain_absent(seeded_client: TestClient) -> None:
+    """P2a routes exist without prematurely exposing P2b/P3a surfaces."""
     schema = seeded_client.get("/openapi.json").json()
     assert "/api/chat/sessions" in schema["paths"]
     assert "/api/stories" in schema["paths"]
-    assert "/api/calibration/{session_id}/submit" not in schema["paths"]
+    assert "/api/calibration/{session_id}/submit" in schema["paths"]
+    assert "/api/chat/sessions/{session_id}/suggestions" not in schema["paths"]
     assert "/api/media" not in schema["paths"]
     assert seeded_client.get("/api/chat/sessions/1/suggestions").status_code == 404
     assert seeded_client.get("/api/media").status_code == 404

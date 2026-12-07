@@ -42,6 +42,17 @@ async function refreshDueCount() {
   }
 }
 
+async function refreshCefrBadge() {
+  const badge = document.getElementById("shell-cefr-badge");
+  if (!badge) return;
+  try {
+    const status = await get("/api/calibration/status");
+    badge.textContent = status.label ? status.label : "Calibrate level";
+  } catch (error) {
+    badge.textContent = "Calibrate level";
+  }
+}
+
 function initializeShell() {
   byId("theme-toggle").addEventListener("click", toggleTheme);
   byId("menu-open").addEventListener("click", () => setMenu(true));
@@ -51,9 +62,11 @@ function initializeShell() {
     if (event.key === "Escape" && byId("menu-backdrop").hidden === false) setMenu(false);
   });
   document.addEventListener("lexidia:review-changed", refreshDueCount);
+  document.addEventListener("lexidia:calibration-changed", refreshCefrBadge);
   attachWordCapture(document);
   updateThemeLabel();
   refreshDueCount();
+  refreshCefrBadge();
 }
 
 initializeShell();

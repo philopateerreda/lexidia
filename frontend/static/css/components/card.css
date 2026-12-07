@@ -10,9 +10,15 @@
   box-shadow: none;
 }
 
+.card--subtle {
+  background: var(--color-surface-2);
+  box-shadow: none;
+}
+
 .card__header {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: space-between;
   margin-bottom: var(--space-4);

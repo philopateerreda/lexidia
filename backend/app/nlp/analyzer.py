@@ -1,5 +1,6 @@
 """Refactored spaCy vocabulary-candidate analysis with no database coupling."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from spacy.language import Language
@@ -131,3 +132,37 @@ def normalize_phrase(text: str) -> str:
         return ""
     doc = get_nlp()(cleaned)
     return " ".join(token.lemma_.lower() for token in doc if token.is_alpha and token.lemma_)
+
+
+def _alpha_tokens(pipeline: Language, text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    doc = pipeline(clean_text(text))
+    lemmas = tuple((token.lemma_.lower() or token.lower_) for token in doc if token.is_alpha)
+    surfaces = tuple(token.lower_ for token in doc if token.is_alpha)
+    return lemmas, surfaces
+
+
+def _token_ngrams(tokens: tuple[str, ...]) -> set[tuple[str, ...]]:
+    return {
+        tuple(tokens[start : start + length])
+        for length in (1, 2, 3)
+        for start in range(len(tokens) - length + 1)
+    }
+
+
+def match_targets(
+    text: str, targets: Sequence[str], nlp: Language | None = None
+) -> tuple[list[str], list[str]]:
+    """Return ordered found/missing targets using spaCy lemmas and 1-3 word n-grams."""
+    pipeline = nlp or get_nlp()
+    text_lemmas, text_surfaces = _alpha_tokens(pipeline, text)
+    lemma_grams = _token_ngrams(text_lemmas)
+    surface_grams = _token_ngrams(text_surfaces)
+    found: list[str] = []
+    missing: list[str] = []
+    for target in targets:
+        target_lemmas, target_surfaces = _alpha_tokens(pipeline, target)
+        present = bool(target_lemmas) and (
+            target_lemmas in lemma_grams or target_surfaces in surface_grams
+        )
+        (found if present else missing).append(target)
+    return found, missing

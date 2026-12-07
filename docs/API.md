@@ -1,5 +1,14 @@
 # API
 
+## P2a additions
+
+- `GET /api/calibration/status`: returns stored `cefr_estimate`, `is_approximate=true`, `label`, `calibrated_at`, and disclaimer `note`.
+- `POST /api/calibration/sessions`: creates a `calibration` session and returns 3 pre-tokenized A2–C2 passages.
+- `POST /api/calibration/{session_id}/submit`: records tapped `unknown_words` as `learning` (`source=calibration`), unmarked content lemmas as `known`, computes an approximate CEFR estimate, and updates `users`.
+- `PUT /api/words/{word_id}/target`: pins/unpins `is_target` on `learning` words up to `TARGET_WORD_LIMIT` (default 20). `GET /api/words` also supports `?is_target=true`.
+- `POST /api/chat/sessions/{session_id}/messages`: applies `apply_chat_usage_tracking` (meta-question guard for `< 4` words or definitional prompts; updates `mastery_weight`, `last_used_at`, `user_message.meta.used_targets`, and cooldown-gated implicit `Good` FSRS review logged as `kind=implicit_chat`).
+- Page route `GET /calibration` renders the interactive calibration screen.
+
 ## Scope and conventions
 
 P1b exposes health, dictionary, learner vocabulary, review, chat, and story APIs. The default base URL is `http://127.0.0.1:8000`. Handlers are synchronous, routes perform validation and one service call, and responses use typed Pydantic schemas.

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 from fastapi import status as http_status
 
 from backend.app.core.constants import DEFAULT_WORDS_PAGE_SIZE, MAX_WORDS_PAGE_SIZE
@@ -13,8 +13,10 @@ from backend.app.schemas.dictionary import (
     WordListResponse,
     WordResponse,
     WordStatusRequest,
+    WordTargetRequest,
 )
 from backend.app.services.flashcards.deck import add_word
+from backend.app.services.vocab.tracking import set_word_target
 from backend.app.services.words.service import ignore_word, list_words, remove_word, set_word_status
 
 router = APIRouter(prefix="/api/words", tags=["words"])
@@ -26,11 +28,12 @@ def index(
     user: CurrentUserDep,
     q: Annotated[str, Query(max_length=100)] = "",
     status: Literal["learning", "known", "ignored"] | None = None,
+    is_target: bool | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=MAX_WORDS_PAGE_SIZE)] = DEFAULT_WORDS_PAGE_SIZE,
 ) -> WordListResponse:
     """List searchable learner words with due/source/status metadata."""
-    return list_words(session, user.id, q, status, page, page_size)
+    return list_words(session, user.id, q, status, page, page_size, is_target)
 
 
 @router.post("", response_model=WordAddResponse, status_code=http_status.HTTP_201_CREATED)
@@ -45,6 +48,24 @@ def change_status(
 ) -> WordResponse:
     """Set learning, known, or ignored status for an owned word."""
     return set_word_status(session, word_id, payload.status, user.id)
+
+
+@router.put("/{word_id}/target", response_model=WordResponse)
+def toggle_target(
+    session: SessionDep,
+    user: CurrentUserDep,
+    request: Request,
+    word_id: int,
+    payload: WordTargetRequest,
+) -> WordResponse:
+    """Pin or unpin a learning word as an active chat target."""
+    return set_word_target(
+        session,
+        word_id,
+        payload.is_target,
+        request.app.state.settings.TARGET_WORD_LIMIT,
+        user.id,
+    )
 
 
 @router.post("/{word_id}/ignore", response_model=WordResponse)

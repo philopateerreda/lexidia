@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p1b_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the health, dictionary, words, review, chat, and story groups are exposed."""
+def test_p2a_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the P2a health, dictionary, words, review, chat, story, and calibration paths."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -33,6 +33,7 @@ def test_p1b_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/dictionary/lookup",
         "/api/words",
         "/api/words/{word_id}/status",
+        "/api/words/{word_id}/target",
         "/api/words/{word_id}/ignore",
         "/api/words/{word_id}",
         "/api/review/due",
@@ -42,6 +43,9 @@ def test_p1b_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/chat/sessions/{session_id}",
         "/api/chat/sessions/{session_id}/messages",
         "/api/stories",
+        "/api/calibration/status",
+        "/api/calibration/sessions",
+        "/api/calibration/{session_id}/submit",
     }
     assert client.get("/docs").status_code == 200
     missing = client.get("/api/chat/sessions/1/suggestions")

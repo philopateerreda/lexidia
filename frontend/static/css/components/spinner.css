@@ -12,6 +12,7 @@
   background: var(--color-skeleton);
   border-radius: var(--radius-sm);
   min-height: var(--control-h);
+  padding: var(--space-2) var(--space-3);
 }
 
 .loading-state {

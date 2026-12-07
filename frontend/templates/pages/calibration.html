@@ -1,0 +1,66 @@
+{% extends "layouts/base.html" %}
+{% block title %}Calibration · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/calibration.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/calibration.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Vocabulary calibration</h1>
+    <p class="page-heading__description">Read the three passages below and tap every word you don’t know yet. Unmarked content words are recorded as known, tapped words become FSRS flashcards, and Lexidia computes an approximate CEFR estimate.</p>
+  </div>
+  <div class="page-heading__actions">
+    <span class="chip chip--accent" id="calibration-current-badge">Checking level…</span>
+  </div>
+</header>
+
+<div class="calibration">
+  <section class="card card--subtle calibration__banner" id="calibration-status-card" hidden>
+    <div class="calibration__banner-copy">
+      <h2 class="card__title" id="calibration-status-title">Approximate CEFR estimate</h2>
+      <p class="text-small text-muted" id="calibration-status-note"></p>
+    </div>
+    <button class="button button--secondary button--small" id="calibration-restart" type="button">New check</button>
+  </section>
+
+  <div class="loading-state card" id="calibration-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Preparing calibration passages…</span></div>
+  <div class="card empty-state empty-state--error" id="calibration-error" role="alert" hidden>
+    <p class="empty-state__description" id="calibration-error-text">Could not load calibration passages.</p>
+    <button class="button button--secondary" id="calibration-retry" type="button">Try again</button>
+  </div>
+
+  <section class="calibration__workspace" id="calibration-workspace" hidden>
+    <div class="calibration__passages" id="calibration-passages"></div>
+    <div class="card calibration__bar">
+      <div class="calibration__bar-summary">
+        <strong id="calibration-selected-count">0 unknown words selected</strong>
+        <span class="text-small text-muted">Result is explicitly approximate, based on vocabulary familiarity and Zipf bands.</span>
+      </div>
+      <div class="calibration__bar-actions">
+        <button class="button button--secondary" id="calibration-clear" type="button">Clear taps</button>
+        <button class="button" id="calibration-submit" type="button">Finish &amp; estimate CEFR</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card calibration__result" id="calibration-result" hidden aria-live="polite">
+    <div class="calibration__result-head">
+      <div>
+        <span class="chip chip--accent" id="calibration-result-badge">Approx. B1</span>
+        <h2 class="calibration__result-title">Approximate vocabulary level</h2>
+        <p class="text-small text-muted" id="calibration-result-note"></p>
+      </div>
+      <div class="calibration__result-actions">
+        <a class="button" href="/review">Start review</a>
+        <a class="button button--secondary" href="/chat">Practice in chat</a>
+        <button class="button button--ghost" id="calibration-again" type="button">Recalibrate</button>
+      </div>
+    </div>
+    <div class="calibration__metrics" id="calibration-metrics"></div>
+    <div class="calibration__bands" id="calibration-bands"></div>
+    <div class="calibration__saved" id="calibration-saved-wrap">
+      <h3>Saved to learning deck</h3>
+      <div class="chip-list" id="calibration-saved-words"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -6,19 +6,60 @@
 <header class="page-heading">
   <div class="page-heading__copy">
     <h1>Your words</h1>
-    <p class="page-heading__description">Search your vocabulary spine, change learning status, and manage due cards and sources.</p>
+    <p class="page-heading__description">Manage your vocabulary spine, track mastery earned in chat, pin active targets, and adjust review status.</p>
+  </div>
+  <div class="page-heading__actions">
+    <span class="chip chip--accent" id="words-target-count">0 targets pinned</span>
   </div>
 </header>
 <form class="words__toolbar" id="words-filters">
-  <div><label class="input__label" for="words-query">Search saved words</label><input class="input" id="words-query" name="q" type="search" maxlength="100" placeholder="Lemma or phrase"></div>
-  <div><label class="input__label" for="words-status">Status</label><select class="input__select" id="words-status" name="status"><option value="">All statuses</option><option value="learning">Learning</option><option value="known">Known</option><option value="ignored">Ignored</option></select></div>
+  <div>
+    <label class="input__label" for="words-query">Search saved words</label>
+    <input class="input" id="words-query" name="q" type="search" maxlength="100" placeholder="Lemma or phrase">
+  </div>
+  <div>
+    <label class="input__label" for="words-status">Status</label>
+    <select class="input__select" id="words-status" name="status">
+      <option value="">All statuses</option>
+      <option value="learning">Learning</option>
+      <option value="known">Known</option>
+      <option value="ignored">Ignored</option>
+    </select>
+  </div>
+  <div>
+    <label class="input__label" for="words-target-filter">Targets</label>
+    <select class="input__select" id="words-target-filter" name="is_target">
+      <option value="">All words</option>
+      <option value="true">Pinned targets</option>
+    </select>
+  </div>
 </form>
 <section class="card words__table-wrap" aria-label="Saved vocabulary">
   <div class="loading-state" id="words-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading your words…</span></div>
-  <div class="empty-state" id="words-empty" hidden><h2 class="empty-state__title">No words here yet</h2><p class="empty-state__description">Adjust the filters or save a word from the dictionary.</p><a class="button" href="/dictionary">Open dictionary</a></div>
-  <div class="empty-state empty-state--error" id="words-error" role="alert" hidden><p class="empty-state__description" id="words-error-text">Your words could not be loaded.</p><button class="button button--secondary" id="words-retry" type="button">Try again</button></div>
+  <div class="empty-state" id="words-empty" hidden>
+    <h2 class="empty-state__title">No words here yet</h2>
+    <p class="empty-state__description">Adjust the filters, run calibration, or save a word from the dictionary.</p>
+    <div class="page-heading__actions">
+      <a class="button" href="/dictionary">Open dictionary</a>
+      <a class="button button--secondary" href="/calibration">Run calibration</a>
+    </div>
+  </div>
+  <div class="empty-state empty-state--error" id="words-error" role="alert" hidden>
+    <p class="empty-state__description" id="words-error-text">Your words could not be loaded.</p>
+    <button class="button button--secondary" id="words-retry" type="button">Try again</button>
+  </div>
   <table class="words__table" id="words-table" hidden>
-    <thead><tr><th>Word</th><th>Status</th><th>Due</th><th>Source</th><th>Actions</th></tr></thead>
+    <thead>
+      <tr>
+        <th>Word</th>
+        <th>Status</th>
+        <th>Mastery</th>
+        <th>Target</th>
+        <th>Due</th>
+        <th>Source</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
     <tbody id="words-body"></tbody>
   </table>
 </section>

@@ -1,10 +1,10 @@
 # Data model
 
-## P1b scope
+## P2a scope
 
-The application owns `users`, `dictionary_entries`, `user_words`, `review_logs`, `chat_sessions`, and `chat_messages`, plus Alembic bookkeeping and SQLite FTS5 structures. Migration head is `20261206_0003`. Stories are generated responses and are not persisted in P1b. No calibration, media, character, suggestion, or other later-phase table exists.
+The application owns `users`, `dictionary_entries`, `user_words`, `review_logs`, `chat_sessions`, and `chat_messages`, plus Alembic bookkeeping and SQLite FTS5 structures. Migration head is `20261207_0004`.
 
-The P0 `users` table remains unchanged: `id` primary key, unique non-null `username`, and non-null `created_at`. Startup idempotently creates exactly local user ID `1`, username `local`; there is no authentication or password data.
+`users` adds `cefr_estimate` (nullable `VARCHAR(2)` constrained to `A1`–`C2`) and `calibrated_at` (nullable UTC timestamp). Startup still idempotently creates local user ID `1`, username `local`.
 
 ## `dictionary_entries`
 

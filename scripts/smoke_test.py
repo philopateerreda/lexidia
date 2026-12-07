@@ -43,6 +43,12 @@ P1B_PATHS = P1A_PATHS | {
     "/api/chat/sessions/{session_id}/messages",
     "/api/stories",
 }
+P2A_PATHS = P1B_PATHS | {
+    "/api/words/{word_id}/target",
+    "/api/calibration/status",
+    "/api/calibration/sessions",
+    "/api/calibration/{session_id}/submit",
+}
 
 
 def _free_port() -> int:
@@ -349,6 +355,65 @@ def _verify_p1b(client: httpx.Client, base_url: str, process: subprocess.Popen[b
     print("P1b old/new pages, chat persistence, marked stories, APIs, and future 404s verified")
 
 
+def _verify_p2a(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P2A_PATHS:
+        raise AssertionError("P2a OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    cal_page = client.get(f"{base_url}/calibration")
+    if cal_page.status_code != 200 or "calibration-passages" not in cal_page.text:
+        raise AssertionError("Calibration page failed to render.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    for path in ("/dev/styleguide", "/api/media", "/media", "/characters", "/faults"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P2a route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P2a calibration, target pinning, chat mastery tracking, and UI routes verified")
+
+
+def _verify_calibration_and_tracking(client: httpx.Client, base_url: str) -> None:
+    cal_start = client.post(f"{base_url}/api/calibration/sessions")
+    cal_start.raise_for_status()
+    cal_id = cal_start.json()["session_id"]
+    cal_submit = client.post(
+        f"{base_url}/api/calibration/{cal_id}/submit",
+        json={"unknown_words": ["epistemic"]},
+    )
+    cal_submit.raise_for_status()
+    if not cal_submit.json()["is_approximate"] or not cal_submit.json()["label"].startswith(
+        "Approx."
+    ):
+        raise AssertionError("Calibration result lacks approximate CEFR labeling.")
+    word = client.post(f"{base_url}/api/words", json={"lemma": "resilient"}).json()["word"]
+    pinned = client.put(f"{base_url}/api/words/{word['id']}/target", json={"is_target": True})
+    pinned.raise_for_status()
+    if not pinned.json()["is_target"]:
+        raise AssertionError("Target pin toggle failed.")
+    chat = client.post(f"{base_url}/api/chat/sessions", json={"mode": "free"}).json()
+    meta = client.post(
+        f"{base_url}/api/chat/sessions/{chat['id']}/messages",
+        json={"content": "What does resilient mean?"},
+    )
+    meta.raise_for_status()
+    if meta.json()["user_message"]["meta"]:
+        raise AssertionError("Meta-question guard failed to block mastery credit.")
+    genuine = client.post(
+        f"{base_url}/api/chat/sessions/{chat['id']}/messages",
+        json={"content": "She stayed resilient during every difficult project week."},
+    )
+    genuine.raise_for_status()
+    if "resilient" not in genuine.json()["user_message"]["meta"].get("used_targets", []):
+        raise AssertionError("Genuine chat usage failed to credit learning word.")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -368,7 +433,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b"}:
+        if phase in {"P1a", "P1b", "P2a"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -387,7 +452,12 @@ def _run_smoke(phase: str) -> None:
             )
             try:
                 with httpx.Client(timeout=5.0) as client:
-                    verifiers = {"P0": _verify_p0, "P1a": _verify_p1a, "P1b": _verify_p1b}
+                    verifiers = {
+                        "P0": _verify_p0,
+                        "P1a": _verify_p1a,
+                        "P1b": _verify_p1b,
+                        "P2a": _verify_p2a,
+                    }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
             finally:
@@ -403,7 +473,7 @@ def _run_smoke(phase: str) -> None:
 def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b"))
+    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b", "P2a"))
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
     print(f"Smoke {arguments.phase}: PASS")

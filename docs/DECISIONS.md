@@ -95,3 +95,15 @@ Chat loads its owned session/history and completes the provider request before b
 ## D022: Preserve capture provenance without expanding HTML trust
 
 Chat and story output continues through escaped `renderMarked()`; all other dynamic content uses text nodes. Word capture supplies the containing message/story sentence, `chat` or `story` source, and optional source reference ID to the shared modal and Add request. Chat capture context is attached to the message body rather than its role label. Story responses are intentionally not persisted in P1b, and no later-phase table/column is introduced for provenance.
+
+## D023: Share spaCy lemma/n-gram target matching across stories and chat tracking
+
+`backend/app/nlp/analyzer.py` hosts `match_targets()`, allowing both `services/story/validation.py` and `services/vocab/tracking.py` to match single words and 2–3 word phrases cleanly without duplicating tokenization logic or allowing substring false positives.
+
+## D024: Keep calibration sessions out of free-chat history and preserve existing FSRS cards
+
+Calibration sessions use `chat_sessions(mode='calibration')` for session ID continuity and audit logs while `GET /api/chat/sessions` excludes calibration mode so the Chat sidebar stays uncluttered. Submitting calibration leaves existing `learning` FSRS schedules untouched and updates `users.cefr_estimate` only as an explicitly approximate estimate.
+
+## D025: Keep mastery bars and chat layout within zero-inline-style vanilla constraints
+
+Mastery progress bars in Words and Word Modal use native semantic `<progress>` elements styled via `progress-bar.css`, while the Chat workspace uses a viewport-aware CSS height token (`--chat-workspace-h`) in `tokens.css` rather than inline styles or JavaScript layout mutation.

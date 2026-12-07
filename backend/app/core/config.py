@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     YOUGLISH_ENABLED: bool = True
     DAILY_NEW_CARD_LIMIT: int = Field(default=20, ge=1, le=500)
     CHAT_HISTORY_MESSAGES: int = Field(default=20, ge=2, le=100)
+    TARGET_WORD_LIMIT: int = Field(default=20, ge=1, le=200)
+    MASTERY_GAIN: float = Field(default=0.25, gt=0.0, le=1.0)
+    IMPLICIT_REVIEW_COOLDOWN_HOURS: int = Field(default=12, ge=1, le=168)
 
     @model_validator(mode="after")
     def default_model_tiers(self) -> Self:

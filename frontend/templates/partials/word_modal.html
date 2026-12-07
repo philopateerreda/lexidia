@@ -1,12 +1,14 @@
 <dialog class="modal" id="word-modal" aria-labelledby="word-modal-title">
   <div class="modal__header">
     <div class="modal__heading">
-      <h2 id="word-modal-title">Word lookup</h2>
+      <div class="modal__title-row">
+        <h2 id="word-modal-title">Word lookup</h2>
+        <span class="chip" id="word-modal-ipa"></span>
+      </div>
       <div class="chip-list" id="word-modal-meta" aria-label="Word metadata"></div>
-      <p class="ipa text-muted" id="word-modal-ipa"></p>
     </div>
     <button class="icon-button" id="word-modal-close" type="button" aria-label="Close word lookup">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
   </div>
   <div class="modal__body">
@@ -20,15 +22,22 @@
         <p class="empty-state__description">No stored definition was found. You can still save this word to your deck.</p>
       </div>
       <ol class="modal__definitions" id="word-modal-definitions"></ol>
-      <section id="word-modal-collocations-section" hidden>
-        <h3>Collocations</h3>
+      <section class="modal__section" id="word-modal-collocations-section" hidden>
+        <h3 class="modal__section-title">Collocations</h3>
         <div class="chip-list" id="word-modal-collocations"></div>
       </section>
-      <p class="text-small text-muted">Double-click a word in a definition, or select up to three words, to look it up next.</p>
+      <p class="text-small text-muted">Tip: double-click any word in a definition, or select up to three words, to look it up next.</p>
     </div>
   </div>
   <div class="modal__footer">
+    <div class="modal__mastery" id="word-modal-mastery-wrap" hidden>
+      <span class="text-small text-muted" id="word-modal-mastery-label">Mastery 0%</span>
+      <progress class="progress-bar progress-bar--sm progress-bar--success modal__mastery-bar" id="word-modal-mastery-bar" value="0" max="100"></progress>
+    </div>
     <span class="text-small text-muted" id="word-modal-deck-status"></span>
-    <button class="button" id="word-modal-add" type="button" disabled>Add to deck</button>
+    <div class="modal__footer-actions">
+      <button class="button button--secondary button--small" id="word-modal-target" type="button" hidden>Pin target</button>
+      <button class="button" id="word-modal-add" type="button" disabled>Add to deck</button>
+    </div>
   </div>
 </dialog>

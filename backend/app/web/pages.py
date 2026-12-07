@@ -52,6 +52,12 @@ def stories(request: Request) -> Response:
     return _render(request, "pages/stories.html", "stories")
 
 
+@router.get("/calibration", include_in_schema=False)
+def calibration(request: Request) -> Response:
+    """Render approximate vocabulary calibration passages and CEFR summary."""
+    return _render(request, "pages/calibration.html", "calibration")
+
+
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)
 def styleguide(request: Request) -> Response:
     """Render the design reference only when its router is enabled in dev mode."""

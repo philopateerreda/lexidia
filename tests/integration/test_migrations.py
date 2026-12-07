@@ -82,8 +82,37 @@ def test_p1a_migration_is_fresh_idempotent_and_frozen(tmp_path: Path) -> None:
 
 
 def test_p1b_migration_adds_only_frozen_chat_schema(tmp_path: Path) -> None:
-    """Head adds one revision and two chat tables without later character/media fields."""
+    """Revision 0003 adds two chat tables without later character/media/calibration fields."""
     path = tmp_path / "p1b.db"
+    url = f"sqlite:///{path.as_posix()}"
+    upgrade(url, "20261206_0003")
+    upgrade(url, "20261206_0003")
+    connection = sqlite3.connect(path)
+    try:
+        tables = {
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        session_columns = {row[1] for row in connection.execute("PRAGMA table_info(chat_sessions)")}
+        message_columns = {row[1] for row in connection.execute("PRAGMA table_info(chat_messages)")}
+        user_columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+        version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+        foreign_keys = list(connection.execute("PRAGMA foreign_key_list(chat_messages)"))
+    finally:
+        connection.close()
+    assert {"chat_sessions", "chat_messages", "user_words", "review_logs"} <= tables
+    assert session_columns == {"id", "user_id", "title", "mode", "created_at"}
+    assert message_columns == {"id", "session_id", "role", "content", "meta", "created_at"}
+    assert "cefr_estimate" not in user_columns
+    assert not {"character_id", "media_source_id"} & session_columns
+    assert not {"media_sources", "characters", "word_images"} & tables
+    assert version == ("20261206_0003",)
+    assert foreign_keys and foreign_keys[0][3] == "session_id"
+
+
+def test_p2a_migration_adds_user_calibration_fields(tmp_path: Path) -> None:
+    """Head 0004 adds approximate user CEFR calibration columns without later tables."""
+    path = tmp_path / "p2a.db"
     url = f"sqlite:///{path.as_posix()}"
     upgrade(url)
     upgrade(url)
@@ -93,16 +122,10 @@ def test_p1b_migration_adds_only_frozen_chat_schema(tmp_path: Path) -> None:
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
-        session_columns = {row[1] for row in connection.execute("PRAGMA table_info(chat_sessions)")}
-        message_columns = {row[1] for row in connection.execute("PRAGMA table_info(chat_messages)")}
+        user_columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
         version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
-        foreign_keys = list(connection.execute("PRAGMA foreign_key_list(chat_messages)"))
     finally:
         connection.close()
-    assert {"chat_sessions", "chat_messages", "user_words", "review_logs"} <= tables
-    assert session_columns == {"id", "user_id", "title", "mode", "created_at"}
-    assert message_columns == {"id", "session_id", "role", "content", "meta", "created_at"}
-    assert not {"character_id", "media_source_id"} & session_columns
-    assert not {"media_sources", "characters", "word_images"} & tables
-    assert version == ("20261206_0003",)
-    assert foreign_keys and foreign_keys[0][3] == "session_id"
+    assert user_columns == {"id", "username", "cefr_estimate", "calibrated_at", "created_at"}
+    assert not {"media_sources", "characters", "word_images", "error_logs"} & tables
+    assert version == ("20261207_0004",)

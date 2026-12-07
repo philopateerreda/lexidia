@@ -6,9 +6,9 @@
 <header class="page-heading">
   <div class="page-heading__copy">
     <h1>Review</h1>
-    <p class="page-heading__description">Recall the hidden word from its context, reveal the answer, then rate your memory honestly.</p>
+    <p class="page-heading__description">Recall the hidden word from its context, reveal the answer, then rate your memory honestly using FSRS scheduling.</p>
   </div>
-  <div class="review__stats" id="review-stats" aria-label="Deck statistics"></div>
+  <div class="page-heading__actions review__stats" id="review-stats" aria-label="Deck statistics"></div>
 </header>
 <div class="review__layout">
   <div class="loading-state card" id="review-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading due cards…</span></div>
@@ -17,14 +17,19 @@
     <button class="button button--secondary" id="review-retry" type="button">Try again</button>
   </div>
   <div class="card empty-state" id="review-empty" hidden>
-    <div class="empty-state__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 12 4 4L19 6"/></svg></div>
+    <div class="empty-state__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg></div>
     <h2 class="empty-state__title">You’re all caught up</h2>
-    <p class="empty-state__description" id="review-empty-text">No learning cards are due right now. Add a useful word or come back later.</p>
-    <a class="button" href="/dictionary">Find a word</a>
+    <p class="empty-state__description" id="review-empty-text">No learning cards are due right now. Add a useful word or practice in chat.</p>
+    <div class="page-heading__actions">
+      <a class="button" href="/dictionary">Find a word</a>
+      <a class="button button--secondary" href="/chat">Practice in chat</a>
+    </div>
   </div>
-  <section id="review-active" hidden aria-label="Flashcard review">
-    <div class="progress-bar__label"><span id="review-progress-label">Card 1</span><span id="review-available"></span></div>
-    <progress class="progress-bar" id="review-progress" value="0" max="1"></progress>
+  <section class="review__active" id="review-active" hidden aria-label="Flashcard review">
+    <div class="review__progress-wrap">
+      <div class="progress-bar__label"><span id="review-progress-label">Card 1</span><span id="review-available"></span></div>
+      <progress class="progress-bar" id="review-progress" value="0" max="1"></progress>
+    </div>
     <article class="card review__card">
       <div class="review__context" id="review-context" data-capture></div>
       <div class="review__answer" id="review-answer" hidden>
@@ -34,18 +39,21 @@
           <span class="chip" id="review-pos"></span>
           <span class="chip chip--accent" id="review-cefr"></span>
         </div>
-        <p id="review-definition" data-capture></p>
-        <p class="text-muted" id="review-example" data-capture></p>
+        <p class="review__definition" id="review-definition" data-capture></p>
+        <p class="review__example text-muted" id="review-example" data-capture></p>
       </div>
-      <button class="button button--secondary" id="review-reveal" type="button">Reveal answer <span class="text-small">(Space)</span></button>
+      <button class="button review__reveal-btn" id="review-reveal" type="button">
+        <span>Reveal answer</span>
+        <kbd class="kbd">Space</kbd>
+      </button>
       <div class="review__ratings" id="review-ratings" aria-label="Rate your recall" hidden>
-        <button class="review-rating" type="button" data-rating="1"><span class="review-rating__label">Again</span><span class="review-rating__interval" data-interval="again"></span><span class="review-rating__key">Key 1</span></button>
-        <button class="review-rating" type="button" data-rating="2"><span class="review-rating__label">Hard</span><span class="review-rating__interval" data-interval="hard"></span><span class="review-rating__key">Key 2</span></button>
-        <button class="review-rating" type="button" data-rating="3"><span class="review-rating__label">Good</span><span class="review-rating__interval" data-interval="good"></span><span class="review-rating__key">Key 3</span></button>
-        <button class="review-rating" type="button" data-rating="4"><span class="review-rating__label">Easy</span><span class="review-rating__interval" data-interval="easy"></span><span class="review-rating__key">Key 4</span></button>
+        <button class="review-rating review-rating--again" type="button" data-rating="1"><span class="review-rating__label">Again</span><span class="review-rating__interval" data-interval="again"></span><span class="review-rating__key">Key 1</span></button>
+        <button class="review-rating review-rating--hard" type="button" data-rating="2"><span class="review-rating__label">Hard</span><span class="review-rating__interval" data-interval="hard"></span><span class="review-rating__key">Key 2</span></button>
+        <button class="review-rating review-rating--good" type="button" data-rating="3"><span class="review-rating__label">Good</span><span class="review-rating__interval" data-interval="good"></span><span class="review-rating__key">Key 3</span></button>
+        <button class="review-rating review-rating--easy" type="button" data-rating="4"><span class="review-rating__label">Easy</span><span class="review-rating__interval" data-interval="easy"></span><span class="review-rating__key">Key 4</span></button>
       </div>
     </article>
-    <p class="review__keyboard-hint">Space reveals the answer. Keys 1–4 submit Again, Hard, Good, or Easy.</p>
+    <p class="review__keyboard-hint">Press Space to reveal the answer. Press keys 1–4 to submit Again, Hard, Good, or Easy.</p>
   </section>
 </div>
 {% endblock %}

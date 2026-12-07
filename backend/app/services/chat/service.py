@@ -17,6 +17,7 @@ from backend.app.schemas.chat import (
 )
 from backend.app.services.chat.prompt_builder import build_chat_messages
 from backend.app.services.chat.serializers import message_response, session_summary
+from backend.app.services.vocab.tracking import apply_chat_usage_tracking
 
 
 def _owned_session(session: Session, session_id: int, user_id: int) -> ChatSession:
@@ -42,10 +43,10 @@ def create_chat_session(
 
 
 def list_chat_sessions(session: Session, user_id: int = DEFAULT_USER_ID) -> ChatSessionListResponse:
-    """List owned sessions newest-first with accurate message counts."""
+    """List owned chat conversations newest-first with accurate message counts."""
     chat_sessions = session.scalars(
         select(ChatSession)
-        .where(ChatSession.user_id == user_id)
+        .where(ChatSession.user_id == user_id, ChatSession.mode != "calibration")
         .order_by(ChatSession.created_at.desc(), ChatSession.id.desc())
     )
     return ChatSessionListResponse(items=[session_summary(item) for item in chat_sessions])
@@ -69,28 +70,34 @@ def _validated_content(content: str) -> str:
     return cleaned
 
 
-def send_chat_message(
+def _persist_exchange(
     session: Session,
     session_id: int,
-    content: str,
+    user_id: int,
+    cleaned: str,
+    reply: str,
+    first_message: bool,
     llm_service: LLMService,
-    user_id: int = DEFAULT_USER_ID,
 ) -> ChatMessageExchange:
-    """Generate one reply, then persist user and assistant messages atomically."""
-    cleaned = _validated_content(content)
-    chat_session = _owned_session(session, session_id, user_id)
-    history = list(chat_session.messages)
-    messages = build_chat_messages(history, cleaned, llm_service.renderer)
-    reply = llm_service.complete_text("chat_reply", messages=messages)
-    first_message = not history
-    session.rollback()
     moment = utc_now()
     with write_transaction(session):
         chat_session = _owned_session(session, session_id, user_id)
         if first_message and chat_session.title == "New conversation":
             chat_session.title = cleaned[:80]
+        used_targets = apply_chat_usage_tracking(
+            session,
+            user_id,
+            cleaned,
+            moment,
+            llm_service.settings.MASTERY_GAIN,
+            llm_service.settings.IMPLICIT_REVIEW_COOLDOWN_HOURS,
+        )
         user_message = ChatMessage(
-            session=chat_session, role="user", content=cleaned, meta={}, created_at=moment
+            session=chat_session,
+            role="user",
+            content=cleaned,
+            meta={"used_targets": used_targets} if used_targets else {},
+            created_at=moment,
         )
         assistant_message = ChatMessage(
             session=chat_session,
@@ -106,9 +113,25 @@ def send_chat_message(
         )
         session.add_all([user_message, assistant_message])
         session.flush()
-        response = ChatMessageExchange(
+        return ChatMessageExchange(
             session=session_summary(chat_session),
             user_message=message_response(user_message),
             assistant_message=message_response(assistant_message),
         )
-    return response
+
+
+def send_chat_message(
+    session: Session,
+    session_id: int,
+    content: str,
+    llm_service: LLMService,
+    user_id: int = DEFAULT_USER_ID,
+) -> ChatMessageExchange:
+    """Generate one reply, then persist user and assistant messages atomically."""
+    cleaned = _validated_content(content)
+    chat_session = _owned_session(session, session_id, user_id)
+    history = list(chat_session.messages)
+    messages = build_chat_messages(history, cleaned, llm_service.renderer)
+    reply = llm_service.complete_text("chat_reply", messages=messages)
+    session.rollback()
+    return _persist_exchange(session, session_id, user_id, cleaned, reply, not history, llm_service)

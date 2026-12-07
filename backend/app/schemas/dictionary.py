@@ -40,6 +40,8 @@ class DictionaryLookupResponse(BaseModel):
     user_word_id: int | None
     status: str | None
     is_target: bool
+    mastery_weight: float = 0.0
+    last_used_at: datetime | None = None
     due: datetime | None
 
 
@@ -69,6 +71,7 @@ class WordResponse(BaseModel):
     context_sentence: str | None
     is_target: bool
     mastery_weight: float
+    last_used_at: datetime | None = None
     due: datetime | None
     state: int | None
     last_review: datetime | None
@@ -99,6 +102,12 @@ class WordStatusRequest(BaseModel):
     """Validate a learner-controlled vocabulary status transition."""
 
     status: Literal["learning", "known", "ignored"]
+
+
+class WordTargetRequest(BaseModel):
+    """Toggle whether a learning word is pinned as an active chat target."""
+
+    is_target: bool
 
 
 class ReviewStats(BaseModel):

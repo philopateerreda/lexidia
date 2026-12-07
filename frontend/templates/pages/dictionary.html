@@ -6,20 +6,32 @@
 <header class="page-heading">
   <div class="page-heading__copy">
     <h1>Dictionary</h1>
-    <p class="page-heading__description">Search real English definitions, pronunciation, CEFR labels, frequency, and collocations. Double-click any word to open it here.</p>
+    <p class="page-heading__description">Search real English definitions, pronunciation, CEFR labels, frequency, and collocations. Double-click or highlight 1–3 words anywhere to inspect and save them.</p>
   </div>
 </header>
-<section aria-label="Dictionary search">
+<section class="dictionary" aria-label="Dictionary search">
   <div class="dictionary__search">
-    <svg class="dictionary__search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
     <label class="input__label" for="dictionary-query">Search a word or phrase</label>
-    <input class="input input__search" id="dictionary-query" type="search" placeholder="Try “run” or “pick up”" autocomplete="off" maxlength="100" autofocus>
-    <p class="dictionary__hint">Results update as you type. Select a result to see every stored definition.</p>
+    <div class="dictionary__input-wrap">
+      <svg class="dictionary__search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+      <input class="input input__search" id="dictionary-query" type="search" placeholder="Try “learn”, “resilient”, or “take off”" autocomplete="off" maxlength="100" autofocus>
+    </div>
+    <p class="dictionary__hint">Results update as you type. Select any entry for full definitions, examples, and deck saving.</p>
   </div>
+  <p class="dictionary__count text-small text-muted" id="dictionary-count" hidden></p>
   <div class="loading-state" id="dictionary-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Searching dictionary…</span></div>
   <div class="card empty-state" id="dictionary-initial">
-    <h2 class="empty-state__title">What would you like to understand?</h2>
-    <p class="empty-state__description">Start with a word you noticed in a book, film, or conversation.</p>
+    <div class="empty-state__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+    </div>
+    <h2 class="empty-state__title">Look up any English word or phrase</h2>
+    <p class="empty-state__description">Start with a word you noticed in a book, film, or conversation—or try one of these common lookups:</p>
+    <div class="chip-list dictionary__examples" id="dictionary-examples">
+      <button class="chip chip--button" type="button" data-sample="learn">learn</button>
+      <button class="chip chip--button" type="button" data-sample="morning">morning</button>
+      <button class="chip chip--button" type="button" data-sample="curious">curious</button>
+      <button class="chip chip--button" type="button" data-sample="reason">reason</button>
+    </div>
   </div>
   <div class="card empty-state" id="dictionary-empty" hidden>
     <h2 class="empty-state__title">No matching definitions</h2>

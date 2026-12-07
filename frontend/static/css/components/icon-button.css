@@ -1,18 +1,20 @@
 .icon-button {
   align-items: center;
   background: transparent;
+  border: var(--border-w) solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   cursor: pointer;
   display: inline-flex;
   height: var(--touch-size);
   justify-content: center;
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
   width: var(--touch-size);
 }
 
 .icon-button:hover {
   background: var(--color-surface-2);
+  border-color: var(--color-border);
   color: var(--color-text);
 }
 

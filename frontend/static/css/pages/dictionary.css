@@ -1,14 +1,35 @@
 .dictionary__search {
-  margin-bottom: var(--space-5);
+  display: grid;
+  gap: var(--space-1-5);
+  margin-bottom: var(--space-4);
+}
+
+.dictionary__input-wrap {
   position: relative;
 }
 
 .dictionary__search-icon {
   color: var(--color-text-muted);
+  height: var(--icon-size);
   left: var(--space-3);
+  pointer-events: none;
   position: absolute;
-  top: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
   width: var(--icon-size);
+}
+
+.dictionary__hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.dictionary__count {
+  margin-bottom: var(--space-3);
+}
+
+.dictionary__examples {
+  justify-content: center;
 }
 
 .dictionary__results {
@@ -18,22 +39,32 @@
 }
 
 .dictionary-result {
+  align-items: center;
   background: var(--color-surface);
   border: var(--border-w) solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
   color: var(--color-text);
   cursor: pointer;
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
   padding: var(--space-4);
   text-align: left;
-  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
   width: 100%;
 }
 
 .dictionary-result:hover {
   border-color: var(--color-accent);
-  transform: translateY(calc(var(--space-1) * -1));
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
+}
+
+.dictionary-result__main {
+  display: grid;
+  gap: var(--space-1-5);
+  min-width: 0;
 }
 
 .dictionary-result__heading {
@@ -51,13 +82,21 @@
 .dictionary-result__definition {
   color: var(--color-text-muted);
   display: -webkit-box;
+  font-size: var(--text-sm);
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.dictionary__hint {
+.dictionary-result__chevron {
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  margin-top: var(--space-2);
+  flex: 0 0 auto;
+  height: var(--icon-size);
+  transition: transform var(--dur) var(--ease), color var(--dur) var(--ease);
+  width: var(--icon-size);
+}
+
+.dictionary-result:hover .dictionary-result__chevron {
+  color: var(--color-accent);
+  transform: translateX(2px);
 }

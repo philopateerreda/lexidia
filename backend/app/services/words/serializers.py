@@ -18,6 +18,7 @@ def word_response(word: UserWord) -> WordResponse:
         context_sentence=word.context_sentence,
         is_target=word.is_target,
         mastery_weight=word.mastery_weight,
+        last_used_at=word.last_used_at,
         due=word.due,
         state=word.state,
         last_review=word.last_review,

@@ -63,3 +63,17 @@ def test_chat_story_and_capture_frontend_contracts() -> None:
     modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
     assert "source: currentSource" in modal
     assert "source_ref_id: currentSourceRefId" in modal
+
+
+def test_p2a_calibration_targets_and_chat_chip_contracts() -> None:
+    """P2a pages wire calibration submit, target toggles, mastery bars, and used chips."""
+    calibration = (JS_ROOT / "pages" / "calibration.js").read_text(encoding="utf-8")
+    assert "/api/calibration/sessions" in calibration
+    assert "/submit" in calibration
+    assert "lexidia:calibration-changed" in calibration
+    words = (JS_ROOT / "pages" / "words.js").read_text(encoding="utf-8")
+    assert "/target" in words and "mastery_weight" in words
+    chat = (JS_ROOT / "pages" / "chat.js").read_text(encoding="utf-8")
+    assert "used_targets" in chat and "used: " in chat
+    modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
+    assert "word-modal-target" in modal and "word-modal-mastery-bar" in modal

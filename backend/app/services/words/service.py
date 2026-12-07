@@ -19,6 +19,7 @@ def list_words(
     status: str | None = None,
     page: int = 1,
     page_size: int = 25,
+    is_target: bool | None = None,
 ) -> WordListResponse:
     """Return a filtered, stable page ordered by due date and lemma."""
     filters = [UserWord.user_id == user_id]
@@ -26,6 +27,8 @@ def list_words(
         filters.append(UserWord.lemma.contains(query.strip().lower()))
     if status:
         filters.append(UserWord.status == status)
+    if is_target is not None:
+        filters.append(UserWord.is_target.is_(is_target))
     total = int(session.scalar(select(func.count()).select_from(UserWord).where(*filters)) or 0)
     statement = (
         select(UserWord)
@@ -71,6 +74,7 @@ def set_word_status(
                 word.due = load_card(word.fsrs_card).due
         else:
             word.due = None
+            word.is_target = False
         session.flush()
         response = word_response(word)
     return response
