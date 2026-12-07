@@ -130,6 +130,104 @@ def _media_summary(prompt: str) -> str:
     )
 
 
+_MOCK_FAULT_PATTERNS: tuple[tuple[str, dict[str, str | None]], ...] = (
+    (
+        "depend of",
+        {
+            "category": "preposition",
+            "original_span": "depend of",
+            "correction": "depend on",
+            "explanation": "The verb 'depend' pairs with the preposition 'on', not 'of'.",
+            "related_lemma": "depend",
+        },
+    ),
+    (
+        "discuss about",
+        {
+            "category": "preposition",
+            "original_span": "discuss about",
+            "correction": "discuss",
+            "explanation": "Use 'discuss' directly before a topic without 'about'.",
+            "related_lemma": "discuss",
+        },
+    ),
+    (
+        "yesterday i go",
+        {
+            "category": "verb_tense",
+            "original_span": "yesterday I go",
+            "correction": "yesterday I went",
+            "explanation": "Use the simple past 'went' with past time markers like 'yesterday'.",
+            "related_lemma": None,
+        },
+    ),
+    (
+        "she go ",
+        {
+            "category": "subject_verb_agreement",
+            "original_span": "she go",
+            "correction": "she goes",
+            "explanation": "Third-person singular subjects take 'goes' in the present simple.",
+            "related_lemma": None,
+        },
+    ),
+    (
+        "informations",
+        {
+            "category": "plural_countable",
+            "original_span": "informations",
+            "correction": "information",
+            "explanation": "'Information' is uncountable and does not take a plural '-s'.",
+            "related_lemma": "information",
+        },
+    ),
+    (
+        "do a mistake",
+        {
+            "category": "collocation",
+            "original_span": "do a mistake",
+            "correction": "make a mistake",
+            "explanation": "Natural English uses 'make a mistake' rather than 'do a mistake'.",
+            "related_lemma": "mistake",
+        },
+    ),
+)
+
+
+def _fault_analysis(prompt: str) -> str:
+    learner = _extract_field(prompt, "Learner message", "")
+    lower = learner.lower()
+    errors = [item for needle, item in _MOCK_FAULT_PATTERNS if needle in lower]
+    return json.dumps({"errors": errors})
+
+
+def _fault_drill_choices(prompt: str) -> str:
+    incorrect = _extract_field(prompt, "Incorrect phrase", "depend of")
+    correct = _extract_field(prompt, "Correct phrase", "depend on")
+    return json.dumps(
+        {
+            "prompt": f"Choose the natural phrasing that fixes '{incorrect}':",
+            "distractors": [incorrect, f"{correct} for", f"by {correct}"],
+        }
+    )
+
+
+def _fault_judge(prompt: str) -> str:
+    expected = _extract_field(prompt, "Expected correction", "").lower()
+    learner = _extract_field(prompt, "Learner answer", "").lower()
+    is_match = bool(expected and expected in learner)
+    return json.dumps(
+        {
+            "correct": is_match,
+            "feedback": (
+                "Your revision resolves the issue naturally."
+                if is_match
+                else f"Compare your answer with '{expected}'."
+            ),
+        }
+    )
+
+
 class MockLLMProvider(LLMProvider):
     """Return repeatable task-aware text or JSON without reading credentials or network."""
 
@@ -159,6 +257,12 @@ class MockLLMProvider(LLMProvider):
             return _scene(prompt)
         if task == "media_summary":
             return _media_summary(prompt)
+        if task == "fault_analysis":
+            return _fault_analysis(prompt)
+        if task == "fault_drill_choices":
+            return _fault_drill_choices(prompt)
+        if task == "fault_judge":
+            return _fault_judge(prompt)
         if task == "chat_reply":
             latest = next(
                 (item["content"] for item in reversed(messages) if item["role"] == "user"),

@@ -178,11 +178,11 @@ def test_p3b_migration_adds_characters_summary_and_chat_links(tmp_path: Path) ->
 
 
 def test_p3c_migration_adds_word_images_and_chosen_image_fk(tmp_path: Path) -> None:
-    """Head 0007 creates word_images and user_words.chosen_image_id without P4+ tables."""
+    """Revision 0007 creates word_images and user_words.chosen_image_id without P4+ tables."""
     path = tmp_path / "p3c.db"
     url = f"sqlite:///{path.as_posix()}"
-    upgrade(url)
-    upgrade(url)
+    upgrade(url, "20261207_0007")
+    upgrade(url, "20261207_0007")
     connection = sqlite3.connect(path)
     try:
         tables, columns, version = _schema(path)
@@ -196,3 +196,14 @@ def test_p3c_migration_adds_word_images_and_chosen_image_fk(tmp_path: Path) -> N
     )
     assert not {"error_logs", "error_category_stats", "milestones"} & tables
     assert version == ("20261207_0007",)
+
+
+def test_p4a_migration_creates_fault_analytics_and_milestones(tmp_path: Path) -> None:
+    """Head 0008 creates error_logs, error_category_stats, and milestones."""
+    path = tmp_path / "p4a.db"
+    url = f"sqlite:///{path.as_posix()}"
+    upgrade(url)
+    upgrade(url)
+    tables, _columns, version = _schema(path)
+    assert {"error_logs", "error_category_stats", "milestones"} <= tables
+    assert version == ("20261207_0008",)

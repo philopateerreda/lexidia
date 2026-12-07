@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p3c_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the P3c endpoints exist without exposing P4+ fault/wordmap/phonetics routes."""
+def test_p4a_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the P4a endpoints exist without exposing P4b+ wordmap/phonetics routes."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -59,8 +59,11 @@ def test_p3c_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/media/{media_id}/summarize",
         "/api/characters",
         "/api/characters/{character_id}",
+        "/api/faults/summary",
+        "/api/faults/drills",
+        "/api/faults/drills/{error_id}/answer",
     }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/faults/summary")
+    missing = client.get("/api/wordmap/resilient")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

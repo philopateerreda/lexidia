@@ -1,0 +1,120 @@
+{% extends "layouts/base.html" %}
+{% block title %}Faults · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/faults.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/faults.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="faults-header">
+    <div>
+      <h1>Fault analytics</h1>
+      <p class="page-subtitle">Silent background patterns from your English conversations, paired with drills and streak milestones.</p>
+    </div>
+    <div class="chip-list" id="faults-kpis" aria-label="Fault analytics overview">
+      <span class="chip" id="faults-total-chip">0 errors logged</span>
+      <span class="chip chip--success" id="faults-milestones-chip">0 milestones unlocked</span>
+    </div>
+  </div>
+</header>
+
+<div class="loading-state" id="faults-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading analytics…</span></div>
+<div class="empty-state empty-state--error" id="faults-error" hidden>
+  <p class="empty-state__description" id="faults-error-text">Unable to load fault analytics.</p>
+  <button class="button button--secondary" id="faults-retry" type="button">Try again</button>
+</div>
+
+<div class="faults-stack" id="faults-content" hidden>
+  <div class="faults-grid">
+    <section class="card faults-panel" aria-labelledby="faults-categories-heading">
+      <div class="faults-panel__head">
+        <h2 id="faults-categories-heading">Recurring categories</h2>
+        <span class="text-small text-muted" id="faults-streak-hint">15 clean messages unlocks a milestone</span>
+      </div>
+      <div class="empty-state" id="faults-categories-empty" hidden>
+        <p class="empty-state__description">No grammar or lexical patterns logged yet. Write natural sentences in Chat and Lexidia will analyze patterns silently.</p>
+      </div>
+      <div class="faults-bars" id="faults-categories-list"></div>
+    </section>
+
+    <section class="card faults-panel" aria-labelledby="faults-drills-heading">
+      <div class="faults-panel__head">
+        <h2 id="faults-drills-heading">Targeted drill player</h2>
+        <div class="faults-drill-controls">
+          <select class="input faults-filter-select" id="faults-drill-category" aria-label="Filter drills by category">
+            <option value="">All categories</option>
+          </select>
+          <span class="chip chip--accent" id="faults-drill-score">Score 0 / 0</span>
+        </div>
+      </div>
+
+      <div class="loading-state" id="faults-drill-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Preparing drills…</span></div>
+      <div class="empty-state" id="faults-drill-empty" hidden>
+        <p class="empty-state__description">Practice drills appear here automatically once real mistakes are captured from Chat.</p>
+      </div>
+
+      <div class="faults-drill-card" id="faults-drill-stage" hidden>
+        <div class="faults-drill-meta">
+          <span class="chip" id="faults-drill-mode-chip">fix_sentence</span>
+          <span class="chip" id="faults-drill-cat-chip">Prepositions</span>
+          <span class="text-small text-muted" id="faults-drill-progress">1 of 1</span>
+        </div>
+        <p class="faults-drill-prompt" id="faults-drill-prompt"></p>
+        <p class="faults-drill-context" id="faults-drill-context" hidden></p>
+
+        <form class="faults-drill-fix" id="faults-drill-fix-form" hidden>
+          <label class="text-small text-muted" for="faults-drill-input">Your corrected phrase or sentence</label>
+          <div class="faults-drill-input-row">
+            <input class="input" id="faults-drill-input" type="text" maxlength="400" autocomplete="off" placeholder="Type natural English correction…">
+            <button class="button" id="faults-drill-submit" type="submit">Check</button>
+          </div>
+        </form>
+
+        <div class="faults-drill-choices" id="faults-drill-choices" hidden></div>
+
+        <article class="card card--subtle faults-feedback" id="faults-drill-feedback" hidden>
+          <strong class="faults-feedback__status" id="faults-feedback-status"></strong>
+          <p class="text-small" id="faults-feedback-body"></p>
+          <p class="text-small text-muted" id="faults-feedback-explanation"></p>
+          <div class="faults-feedback__actions">
+            <button class="button button--small button--secondary" id="faults-drill-next" type="button">Next drill</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <section class="card faults-panel" aria-labelledby="faults-milestones-heading">
+    <div class="faults-panel__head">
+      <h2 id="faults-milestones-heading">Milestones showcase</h2>
+      <span class="text-small text-muted">Earned once after 3+ occurrences followed by 15 clean chat turns</span>
+    </div>
+    <div class="empty-state" id="faults-milestones-empty" hidden>
+      <p class="empty-state__description">No milestones unlocked yet. Keep conversing cleanly in Chat to clear your recurring categories.</p>
+    </div>
+    <div class="faults-milestones-grid" id="faults-milestones-list"></div>
+  </section>
+
+  <section class="card faults-panel" aria-labelledby="faults-recent-heading">
+    <div class="faults-panel__head">
+      <h2 id="faults-recent-heading">Recent mistakes</h2>
+      <span class="text-small text-muted">Click any highlighted word to open the dictionary card</span>
+    </div>
+    <div class="empty-state" id="faults-recent-empty" hidden>
+      <p class="empty-state__description">Your recent chat error log is clear.</p>
+    </div>
+    <div class="faults-table-wrap" id="faults-recent-wrap" hidden>
+      <table class="faults-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Original</th>
+            <th>Correction</th>
+            <th>Note</th>
+            <th>Word</th>
+          </tr>
+        </thead>
+        <tbody id="faults-recent-body"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

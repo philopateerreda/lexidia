@@ -70,6 +70,12 @@ def characters(request: Request) -> Response:
     return _render(request, "pages/characters.html", "characters")
 
 
+@router.get("/faults", include_in_schema=False)
+def faults(request: Request) -> Response:
+    """Render silent chat fault analytics, milestones, and drills."""
+    return _render(request, "pages/faults.html", "faults")
+
+
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)
 def styleguide(request: Request) -> Response:
     """Render the design reference only when its router is enabled in dev mode."""

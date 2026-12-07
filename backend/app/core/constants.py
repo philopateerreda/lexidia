@@ -1,6 +1,31 @@
 """Shared, non-secret application tunables."""
 
+from enum import StrEnum
 from typing import Final
+
+
+class ErrorCategory(StrEnum):
+    """Fixed P4a learner error categories tracked across chat analytics and drills."""
+
+    PREPOSITION = "preposition"
+    ARTICLE = "article"
+    VERB_TENSE = "verb_tense"
+    SUBJECT_VERB_AGREEMENT = "subject_verb_agreement"
+    WORD_CHOICE = "word_choice"
+    COLLOCATION = "collocation"
+    WORD_ORDER = "word_order"
+    PLURAL_COUNTABLE = "plural_countable"
+    SPELLING = "spelling"
+    REGISTER = "register"
+    OTHER = "other"
+
+
+ERROR_CATEGORY_VALUES: Final = tuple(category.value for category in ErrorCategory)
+MILESTONE_MIN_OCCURRENCES: Final = 3
+MILESTONE_CLEAN_MESSAGES: Final = 15
+FAULT_MIN_MESSAGE_CHARS: Final = 12
+FAULT_MIN_MESSAGE_WORDS: Final = 3
+MASTERY_PENALTY_FACTOR: Final = 0.75
 
 APP_VERSION: Final = "0.1.0"
 DEFAULT_USER_ID: Final = 1

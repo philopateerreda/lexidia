@@ -119,3 +119,10 @@ def test_p3c_modal_tabs_watch_and_images_contracts() -> None:
     assert "/images/" in modal and "/select" in modal
     youglish = (JS_ROOT / "components" / "youglish.js").read_text(encoding="utf-8")
     assert "youglishEnabled" in youglish and "buildYouglishUrl" in youglish
+
+
+def test_p4a_faults_dashboard_and_drill_contracts() -> None:
+    """P4a Faults page consumes summary/drills APIs and opens Word Modal for related lemmas."""
+    faults = (JS_ROOT / "pages" / "faults.js").read_text(encoding="utf-8")
+    assert "/api/faults/summary" in faults and "/api/faults/drills" in faults
+    assert "openWordModal" in faults and "/answer" in faults

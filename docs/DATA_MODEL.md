@@ -138,6 +138,7 @@ python scripts/migrate.py --database-url sqlite:///D:/absolute/path/test.db --re
 - `20261207_0005`: media subtitle/text imports (`media_sources`, `media_words`).
 - `20261207_0006`: seeded/custom characters (`characters`), media summary, and chat character/media foreign keys.
 - `20261207_0007`: cached word illustrations (`word_images` unique on `(lemma, prompt_hash)`) and `user_words.chosen_image_id` (`ON DELETE SET NULL`).
+- `20261207_0008`: silent fault analytics (`error_logs`, `error_category_stats`, `milestones`) constrained to the fixed 11-value `ErrorCategory` enum.
 
 Alembic uses real declarative metadata and `render_as_batch=True`. Tests cover fresh upgrade, repeat upgrade, exact phase schema, FTS triggers, P0/P1a revision preservation, and exact P1b chat columns.
 

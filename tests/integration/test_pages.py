@@ -22,6 +22,7 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         ("/calibration", 'id="calibration-passages"'),
         ("/media", 'id="media-upload-form"'),
         ("/characters", 'id="character-form"'),
+        ("/faults", 'id="faults-drill-category"'),
     ):
         response = client.get(path)
         assert response.status_code == 200
@@ -33,9 +34,10 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         assert 'href="/calibration"' in response.text
         assert 'href="/media"' in response.text
         assert 'href="/characters"' in response.text
+        assert 'href="/faults"' in response.text
         assert 'id="word-tab-watch"' in response.text
         assert 'id="word-tab-image"' in response.text
-        assert 'href="/faults"' not in response.text
+        assert 'href="/wordmap"' not in response.text
     for asset in (
         "/static/css/base/tokens.css",
         "/static/css/components/modal.css",
@@ -48,11 +50,13 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         "/static/js/pages/calibration.js",
         "/static/js/pages/media.js",
         "/static/js/pages/characters.js",
+        "/static/js/pages/faults.js",
         "/static/css/pages/chat.css",
         "/static/css/pages/stories.css",
         "/static/css/pages/calibration.css",
         "/static/css/pages/media.css",
         "/static/css/pages/characters.css",
+        "/static/css/pages/faults.css",
     ):
         assert client.get(asset).status_code == 200
 

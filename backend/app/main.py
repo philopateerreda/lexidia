@@ -13,6 +13,7 @@ from backend.app.api.routes.calibration import router as calibration_router
 from backend.app.api.routes.characters import router as characters_router
 from backend.app.api.routes.chat import router as chat_router
 from backend.app.api.routes.dictionary import router as dictionary_router
+from backend.app.api.routes.faults import router as faults_router
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.images import router as images_router
 from backend.app.api.routes.media import router as media_router
@@ -93,6 +94,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     application.include_router(media_router)
     application.include_router(characters_router)
     application.include_router(images_router)
+    application.include_router(faults_router)
     application.include_router(web_router)
     if active_settings.ENV == "dev":
         application.include_router(styleguide_router)

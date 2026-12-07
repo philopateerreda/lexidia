@@ -225,6 +225,12 @@ Response fields are `story`, `genre`, `words` (selected typed word objects), `fo
 - `PUT /api/words/{lemma}/images/{image_id}/select`: Sets `user_words.chosen_image_id` for a saved deck word.
 - `GET /api/images/{image_id}/file`: Serves cached SVG/PNG bytes cleanly by image ID.
 
+## Fault analytics & drills (P4a)
+
+- `GET /api/faults/summary`: Returns recurring category occurrence/streak counters, recent error logs, and unlocked milestones.
+- `GET /api/faults/drills`: Builds `fix_sentence` and `choose_correct` drills from stored `error_logs` (optional `category`, `mode`, `limit`).
+- `POST /api/faults/drills/{error_id}/answer`: Grades normalized answers (plus optional fast-tier judge for `fix_sentence`) and returns expected correction and explanation.
+
 ## Server-rendered pages
 
 These routes are excluded from OpenAPI:

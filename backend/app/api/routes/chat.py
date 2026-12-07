@@ -1,6 +1,6 @@
 """Local-user chat session, detail, and synchronous message routes."""
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, BackgroundTasks, Request
 from fastapi import status as http_status
 
 from backend.app.core.deps import CurrentUserDep, SessionDep
@@ -22,6 +22,7 @@ from backend.app.services.chat.service import (
     set_chat_character,
 )
 from backend.app.services.chat.suggestions import get_chat_suggestions
+from backend.app.services.faults.analyzer import analyze_message_in_background
 
 router = APIRouter(prefix="/api/chat/sessions", tags=["chat"])
 
@@ -51,13 +52,21 @@ def message(
     session: SessionDep,
     user: CurrentUserDep,
     request: Request,
+    background_tasks: BackgroundTasks,
     session_id: int,
     payload: ChatMessageCreate,
 ) -> ChatMessageExchange:
     """Generate and atomically persist a user/assistant exchange."""
-    return send_chat_message(
+    exchange = send_chat_message(
         session, session_id, payload.content, request.app.state.llm_service, user.id
     )
+    background_tasks.add_task(
+        analyze_message_in_background,
+        exchange.user_message.id,
+        user.id,
+        request.app.state.llm_service,
+    )
+    return exchange
 
 
 @router.get("/{session_id}/suggestions", response_model=SuggestionResponse)

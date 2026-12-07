@@ -81,6 +81,14 @@ def _variables() -> dict[str, object]:
             "themes": ["teamwork"],
             "words": ["recalibrate"],
         },
+        "learner_message": "I depend of my friends for honest feedback.",
+        "categories": "preposition, article, verb_tense",
+        "category": "preposition",
+        "original_span": "depend of",
+        "correction": "depend on",
+        "source_sentence": "I depend of my friends.",
+        "expected_correction": "depend on",
+        "learner_answer": "depend on",
     }
 
 
@@ -97,6 +105,9 @@ def test_every_prompt_template_renders_with_sample_inputs() -> None:
         "word_contrast",
         "word_scene",
         "media_summary",
+        "fault_analysis",
+        "fault_drill_choices",
+        "fault_judge",
     }
     renderer = PromptRenderer()
     for path in paths:

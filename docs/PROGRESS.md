@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c**.
-- P3c is implemented and verified. It adds pluggable image generation (`PlaceholderImageProvider` XML-escaped SVG + synchronous `OpenAICompatImageProvider`), `20261207_0007_word_images`, UUID disk caching, saved lookup context display, and the four-tab Word Modal v3 (`Definition`, `Context`, `Watch`, `Image`).
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a**.
+- P4a is implemented and verified. It adds silent background chat fault analysis via `FastAPI BackgroundTasks`, `20261207_0008_fault_analytics` (`error_logs`, `error_category_stats`, `milestones`), multiplicative deck mastery penalties, pure streak/milestone rules, error-derived `fix_sentence` and `choose_correct` drills, and the `/faults` analytics dashboard.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,17 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P4a — 2026-12-07
+
+Implemented and verified the complete P4a vertical slice:
+
+- Added fixed 11-category `ErrorCategory` enum, `20261207_0008_fault_analytics` (`error_logs`, `error_category_stats`, `milestones`), and prompts `fault_analysis.j2`, `fault_drill_choices.j2`, and `fault_judge.j2`.
+- Implemented silent background chat analysis via `FastAPI BackgroundTasks` opening dedicated sessions (`write_transaction` with `BEGIN IMMEDIATE`), multiplicative mastery penalty for `related_lemma` matches, and one-time milestone triggers at `3+` occurrences and `15+` clean turns.
+- Added `/api/faults/summary`, `/api/faults/drills`, `/api/faults/drills/{id}/answer`, and the `/faults` dashboard page.
+- Verified with `python scripts/check_gate.py --phase P4a` (**134 passed**), `python scripts/smoke_test.py --phase P4a`, `python scripts/migrate.py`, and `node --check`.
+
+Full evidence: `docs/reports/P4a.md`.
 
 ### P3c — 2026-12-07
 

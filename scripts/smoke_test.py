@@ -70,6 +70,11 @@ P3C_PATHS = P3B_PATHS | {
     "/api/words/{lemma}/images/{image_id}/select",
     "/api/images/{image_id}/file",
 }
+P4A_PATHS = P3C_PATHS | {
+    "/api/faults/summary",
+    "/api/faults/drills",
+    "/api/faults/drills/{error_id}/answer",
+}
 
 
 def _free_port() -> int:
@@ -653,6 +658,68 @@ def _verify_p3c(client: httpx.Client, base_url: str, process: subprocess.Popen[b
     print("P3c images caching/selection, Watch/Context modal wiring, and future 404s verified")
 
 
+def _verify_p4a_faults(client: httpx.Client, base_url: str) -> None:
+    session = client.post(f"{base_url}/api/chat/sessions", json={"title": "Smoke Faults"}).json()
+    for idx in range(3):
+        msg = client.post(
+            f"{base_url}/api/chat/sessions/{session['id']}/messages",
+            json={"content": f"Example {idx + 1}: we depend of clear feedback here."},
+        )
+        msg.raise_for_status()
+    deadline = time.monotonic() + 3.0
+    total_errors = 0
+    while time.monotonic() < deadline:
+        summary = client.get(f"{base_url}/api/faults/summary")
+        summary.raise_for_status()
+        total_errors = summary.json()["total_errors"]
+        if total_errors >= 3:
+            break
+        time.sleep(0.05)
+    if total_errors < 3:
+        raise AssertionError("Silent chat fault analysis did not record errors.")
+    drills = client.get(f"{base_url}/api/faults/drills")
+    drills.raise_for_status()
+    items = drills.json()["items"]
+    if not items:
+        raise AssertionError("Fault drills were not generated.")
+    grade = client.post(
+        f"{base_url}/api/faults/drills/{items[0]['error_id']}/answer",
+        json={"mode": items[0]["mode"], "answer": "depend on"},
+    )
+    grade.raise_for_status()
+    if not grade.json()["correct"]:
+        raise AssertionError("Fault drill answer check failed.")
+
+
+def _verify_p4a(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P4A_PATHS:
+        raise AssertionError("P4a OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    for page in ("/media", "/characters", "/faults"):
+        if client.get(f"{base_url}{page}").status_code != 200:
+            raise AssertionError(f"P4a page {page} failed.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    _verify_p3b_features(client, base_url)
+    _verify_p3c_images(client, base_url, lemma)
+    _verify_p4a_faults(client, base_url)
+    for path in ("/dev/styleguide", "/wordmap", "/phonetics"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P4a route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P4a silent chat faults, streaks, drills, and future 404s verified")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -672,7 +739,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -700,6 +767,7 @@ def _run_smoke(phase: str) -> None:
                         "P3a": _verify_p3a,
                         "P3b": _verify_p3b,
                         "P3c": _verify_p3c,
+                        "P4a": _verify_p4a,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -717,7 +785,9 @@ def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c")
+        "--phase",
+        required=True,
+        choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a"),
     )
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
