@@ -111,11 +111,11 @@ def test_p1b_migration_adds_only_frozen_chat_schema(tmp_path: Path) -> None:
 
 
 def test_p2a_migration_adds_user_calibration_fields(tmp_path: Path) -> None:
-    """Head 0004 adds approximate user CEFR calibration columns without later tables."""
+    """Revision 0004 adds approximate user CEFR calibration columns without later tables."""
     path = tmp_path / "p2a.db"
     url = f"sqlite:///{path.as_posix()}"
-    upgrade(url)
-    upgrade(url)
+    upgrade(url, "20261207_0004")
+    upgrade(url, "20261207_0004")
     connection = sqlite3.connect(path)
     try:
         tables = {
@@ -129,3 +129,25 @@ def test_p2a_migration_adds_user_calibration_fields(tmp_path: Path) -> None:
     assert user_columns == {"id", "username", "cefr_estimate", "calibrated_at", "created_at"}
     assert not {"media_sources", "characters", "word_images", "error_logs"} & tables
     assert version == ("20261207_0004",)
+
+
+def test_p3a_migration_creates_media_tables(tmp_path: Path) -> None:
+    """Head 0005 adds media_sources and media_words without later character/image/fault tables."""
+    path = tmp_path / "p3a.db"
+    url = f"sqlite:///{path.as_posix()}"
+    upgrade(url)
+    upgrade(url)
+    connection = sqlite3.connect(path)
+    try:
+        tables = {
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        media_columns = {row[1] for row in connection.execute("PRAGMA table_info(media_sources)")}
+        version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+    finally:
+        connection.close()
+    assert {"media_sources", "media_words"} <= tables
+    assert "summary" not in media_columns
+    assert not {"characters", "word_images", "error_logs"} & tables
+    assert version == ("20261207_0005",)

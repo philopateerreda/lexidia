@@ -111,3 +111,7 @@ Mastery progress bars in Words and Word Modal use native semantic `<progress>` e
 ## D026: Resolve WordNet corpora safely across test and production data directories
 
 `services/vocab/insights.py` adds both `DATA_DIR/cache/nltk_data` and `PROJECT_ROOT/data/cache/nltk_data` to `nltk.data.path` and catches `LookupError` gracefully so WordNet synonym lookup works identically when `DATA_DIR` is pointed to an isolated temporary folder during tests or smoke runs.
+
+## D027: Defer media summary column to P3b and enforce streaming upload bounds in routes
+
+`media_sources.summary` is deferred to P3b's migration (`0006`) so P3a contains only P3a columns. `POST /api/media` reads at most `MAX_UPLOAD_MB * 1024 * 1024 + 1` bytes synchronously before validating in `services/media/service.py`, avoiding unbounded memory consumption on oversized uploads.

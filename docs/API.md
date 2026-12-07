@@ -1,5 +1,14 @@
 # API
 
+## P3a additions
+
+- `POST /api/media`: multipart upload (`.srt` or `.txt` within `MAX_UPLOAD_MB`), stores under UUID path, extracts top 30 Krashen *i+1* words.
+- `GET /api/media`: lists owned imports newest-first.
+- `GET /api/media/{media_id}`: returns source details and scored words with live `in_deck` flags.
+- `POST /api/media/{media_id}/add-words`: saves selected words with `source="srt"`, `source_ref_id=media_id`, and context sentence.
+- `DELETE /api/media/{media_id}`: cascades database rows and deletes stored upload file.
+- Page route `GET /media`: renders the Import UI.
+
 ## P2b additions
 
 - `GET /api/chat/sessions/{session_id}/suggestions`: returns 3–5 suggested deck words (`source`: `llm | fallback | empty`) with short contextual hints.

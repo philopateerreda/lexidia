@@ -1,0 +1,88 @@
+{% extends "layouts/base.html" %}
+{% block title %}Import · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/media.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/media.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Subtitle &amp; text import</h1>
+    <p class="page-heading__description">Upload an <code>.srt</code> subtitle or <code>.txt</code> transcript. Lexidia cleans cues, drops words you already track, and ranks the best <em>i+1</em> words for your level.</p>
+  </div>
+</header>
+
+<div class="media-layout">
+  <form class="card media-upload" id="media-upload-form">
+    <div class="media-dropzone" id="media-dropzone">
+      <svg class="media-dropzone__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <p class="media-dropzone__title">Drop a <code>.srt</code> or <code>.txt</code> file here, or browse</p>
+      <p class="text-small text-muted" id="media-file-name">No file selected · UTF-8 / UTF-8-SIG / Latin-1 supported</p>
+      <label class="button button--secondary button--small media-dropzone__browse" for="media-file">Choose file</label>
+      <input class="media-dropzone__input" id="media-file" name="file" type="file" accept=".srt,.txt">
+    </div>
+    <div class="media-upload__fields">
+      <div>
+        <label class="input__label" for="media-title">Title (optional)</label>
+        <input class="input" id="media-title" name="title" type="text" maxlength="200" placeholder="Defaults to file name">
+      </div>
+      <div>
+        <label class="input__label" for="media-kind">Kind</label>
+        <select class="input__select" id="media-kind" name="kind">
+          <option value="film">Film</option>
+          <option value="episode">Episode</option>
+          <option value="text">Text</option>
+          <option value="article">Article</option>
+        </select>
+      </div>
+      <button class="button" id="media-upload-btn" type="submit">Import &amp; extract</button>
+    </div>
+  </form>
+
+  <section class="card media-history" aria-label="Previous imports">
+    <div class="card__header">
+      <h2 class="card__title">Previous imports</h2>
+    </div>
+    <div class="loading-state" id="media-list-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading imports…</span></div>
+    <p class="text-small text-muted" id="media-list-empty" hidden>No files imported yet.</p>
+    <div class="empty-state empty-state--error" id="media-list-error" role="alert" hidden>
+      <p class="empty-state__description" id="media-list-error-text"></p>
+      <button class="button button--secondary button--small" id="media-list-retry" type="button">Retry</button>
+    </div>
+    <ul class="media-history__list" id="media-history-list"></ul>
+  </section>
+
+  <section class="card media-preview" aria-label="Extracted vocabulary">
+    <div class="loading-state" id="media-preview-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Analyzing vocabulary…</span></div>
+    <div class="empty-state" id="media-preview-empty">
+      <h2 class="empty-state__title">Ready for your next film or article</h2>
+      <p class="empty-state__description">Upload a file above or pick a previous import to inspect its top 30 <em>i+1</em> words and save the best ones to your deck.</p>
+    </div>
+    <div id="media-preview-content" hidden>
+      <div class="media-preview__header">
+        <div>
+          <h2 class="card__title" id="media-preview-title"></h2>
+          <p class="text-small text-muted" id="media-preview-meta"></p>
+        </div>
+        <div class="media-preview__actions">
+          <button class="button button--ghost button--small" id="media-select-top25" type="button">Top 25</button>
+          <button class="button button--ghost button--small" id="media-select-none" type="button">Clear</button>
+          <button class="button" id="media-add-words" type="button">Add selected to deck</button>
+        </div>
+      </div>
+      <div class="media-table-wrap">
+        <table class="media-table">
+          <thead>
+            <tr>
+              <th>Pick</th>
+              <th>Word</th>
+              <th>Level / Freq</th>
+              <th>Count</th>
+              <th>Context sentence</th>
+            </tr>
+          </thead>
+          <tbody id="media-words-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

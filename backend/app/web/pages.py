@@ -58,6 +58,12 @@ def calibration(request: Request) -> Response:
     return _render(request, "pages/calibration.html", "calibration")
 
 
+@router.get("/media", include_in_schema=False)
+def media(request: Request) -> Response:
+    """Render the subtitle and text importer page."""
+    return _render(request, "pages/media.html", "media")
+
+
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)
 def styleguide(request: Request) -> Response:
     """Render the design reference only when its router is enabled in dev mode."""

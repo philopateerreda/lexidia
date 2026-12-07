@@ -7,12 +7,22 @@ from backend.app.core.config import get_settings
 from backend.app.models.base import Base
 from backend.app.models.chat import ChatMessage, ChatSession
 from backend.app.models.dictionary import DictionaryEntry
+from backend.app.models.media import MediaSource, MediaWord
 from backend.app.models.user import User
 from backend.app.models.word import ReviewLog, UserWord
 
 config = context.config
 target_metadata = Base.metadata
-_MODELS = (User, DictionaryEntry, UserWord, ReviewLog, ChatSession, ChatMessage)
+_MODELS = (
+    User,
+    DictionaryEntry,
+    UserWord,
+    ReviewLog,
+    ChatSession,
+    ChatMessage,
+    MediaSource,
+    MediaWord,
+)
 
 
 def run_migrations_offline() -> None:

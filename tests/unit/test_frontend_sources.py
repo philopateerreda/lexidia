@@ -89,3 +89,12 @@ def test_p2b_suggestions_insights_and_tts_contracts() -> None:
     modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
     assert "/contrast" in modal and "/scene" in modal
     assert "word-modal-contrast-btn" in modal and "word-modal-scene-btn" in modal
+
+
+def test_p3a_media_importer_contracts() -> None:
+    """P3a media page uses core/api.js upload(), dropzone, top-25 selection, and marked context."""
+    media = (JS_ROOT / "pages" / "media.js").read_text(encoding="utf-8")
+    assert 'upload("/api/media"' in media
+    assert "/add-words" in media
+    assert "index < 25" in media
+    assert "renderMarked(contextEl" in media

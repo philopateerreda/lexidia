@@ -54,6 +54,11 @@ P2B_PATHS = P2A_PATHS | {
     "/api/words/{lemma}/contrast",
     "/api/words/{lemma}/scene",
 }
+P3A_PATHS = P2B_PATHS | {
+    "/api/media",
+    "/api/media/{media_id}",
+    "/api/media/{media_id}/add-words",
+}
 
 
 def _free_port() -> int:
@@ -461,6 +466,50 @@ def _verify_p2b_features(client: httpx.Client, base_url: str) -> None:
         raise AssertionError("P2b scene response missing fields.")
 
 
+def _verify_p3a(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P3A_PATHS:
+        raise AssertionError("P3a OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    if client.get(f"{base_url}/media").status_code != 200:
+        raise AssertionError("Import page /media failed.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    for path in ("/dev/styleguide", "/characters", "/faults", "/wordmap", "/phonetics"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P3a route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P3a media upload, i+1 scoring, word addition, deletion, and future 404s verified")
+
+
+def _verify_p3a_media(client: httpx.Client, base_url: str) -> None:
+    srt = b"1\n00:00:01,000 --> 00:00:03,000\nRemarkable resilience shapes quiet mornings.\n"
+    uploaded = client.post(
+        f"{base_url}/api/media",
+        files={"file": ("smoke.srt", srt, "text/plain")},
+        data={"title": "Smoke Film", "kind": "film"},
+    )
+    if uploaded.status_code != 201 or not uploaded.json()["words"]:
+        raise AssertionError(f"P3a upload failed: {uploaded.text}")
+    media_id = uploaded.json()["id"]
+    word_id = uploaded.json()["words"][0]["id"]
+    added = client.post(f"{base_url}/api/media/{media_id}/add-words", json={"word_ids": [word_id]})
+    added.raise_for_status()
+    if added.json()["added"] != 1:
+        raise AssertionError("P3a add-words failed.")
+    if client.delete(f"{base_url}/api/media/{media_id}").status_code != 204:
+        raise AssertionError("P3a media delete failed.")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -480,7 +529,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -505,6 +554,7 @@ def _run_smoke(phase: str) -> None:
                         "P1b": _verify_p1b,
                         "P2a": _verify_p2a,
                         "P2b": _verify_p2b,
+                        "P3a": _verify_p3a,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -521,7 +571,7 @@ def _run_smoke(phase: str) -> None:
 def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b"))
+    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a"))
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
     print(f"Smoke {arguments.phase}: PASS")

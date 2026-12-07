@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p2b_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the P2b endpoints exist without exposing P3a+ media or character routes."""
+def test_p3a_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the P3a endpoints exist without exposing P3b+ characters/images/faults routes."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -49,8 +49,11 @@ def test_p2b_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/calibration/status",
         "/api/calibration/sessions",
         "/api/calibration/{session_id}/submit",
+        "/api/media",
+        "/api/media/{media_id}",
+        "/api/media/{media_id}/add-words",
     }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/media")
+    missing = client.get("/api/characters")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

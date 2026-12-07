@@ -1,5 +1,9 @@
 # Data model
 
+## P3a scope
+
+Migration head is `20261207_0005`. Added `media_sources` (`title`, `kind`, `original_filename`, `stored_filename`, `encoding`, `cleaned_text`, `word_count`) and `media_words` (`lemma`, `pos`, `count_in_media`, `zipf_score`, `cefr_level`, `score`, `context_sentence`, `definition`, `rank`).
+
 ## P2a scope
 
 The application owns `users`, `dictionary_entries`, `user_words`, `review_logs`, `chat_sessions`, and `chat_messages`, plus Alembic bookkeeping and SQLite FTS5 structures. Migration head is `20261207_0004`.

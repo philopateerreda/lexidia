@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b**.
-- P2b is implemented and verified. It adds async chat word suggestion cards with deterministic fallback, smart-tier synonym contrast and mental scene word insights, and browser Web Speech API TTS with auto-play and speed controls.
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a**.
+- P3a is implemented and verified. It adds `.srt`/`.txt` cleaning and decoding, Krashen *i+1* CEFR/Zipf vocabulary scoring, `media_sources` and `media_words` (`20261207_0005`), secure UUID uploads, and the `/media` Import UI.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,16 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P3a — 2026-12-07
+
+Implemented and verified the complete P3a vertical slice:
+
+- Added `nlp/subtitles.py` (`pysrt` + regex fallback, UTF-8 / UTF-8-SIG / Latin-1 decoding, cue/speaker/tag stripping, deduplication, sentence rejoining).
+- Added `20261207_0005_create_media` (`media_sources`, `media_words`), Krashen *i+1* CEFR/Zipf scoring (`services/media/scoring.py`), UUID upload handling (`services/media/service.py`), `/api/media` endpoints, and `/media` Import UI.
+- Verified with `python scripts/check_gate.py --phase P3a` (**113 passed**), `python scripts/smoke_test.py --phase P3a`, `python scripts/migrate.py`, and `node --check`.
+
+Full evidence: `docs/reports/P3a.md`.
 
 ### P2b — 2026-12-07
 

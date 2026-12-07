@@ -95,16 +95,12 @@ def test_words_filters_pagination_and_validation(seeded_client: TestClient) -> N
     assert too_long.status_code == 422
 
 
-def test_future_media_and_character_routes_remain_absent(seeded_client: TestClient) -> None:
-    """P2b routes exist without prematurely exposing P3a/P3b surfaces."""
+def test_future_character_and_fault_routes_remain_absent(seeded_client: TestClient) -> None:
+    """P3a media routes exist without prematurely exposing P3b/P4a surfaces."""
     schema = seeded_client.get("/openapi.json").json()
-    assert "/api/chat/sessions" in schema["paths"]
-    assert "/api/stories" in schema["paths"]
-    assert "/api/calibration/{session_id}/submit" in schema["paths"]
-    assert "/api/chat/sessions/{session_id}/suggestions" in schema["paths"]
-    assert "/api/words/{lemma}/contrast" in schema["paths"]
-    assert "/api/words/{lemma}/scene" in schema["paths"]
-    assert "/api/media" not in schema["paths"]
+    assert "/api/media" in schema["paths"]
+    assert "/api/media/{media_id}/add-words" in schema["paths"]
     assert "/api/characters" not in schema["paths"]
-    assert seeded_client.get("/api/media").status_code == 404
+    assert "/api/faults/summary" not in schema["paths"]
     assert seeded_client.get("/api/characters").status_code == 404
+    assert seeded_client.get("/api/faults/summary").status_code == 404

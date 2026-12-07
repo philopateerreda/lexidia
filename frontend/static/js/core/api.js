@@ -57,3 +57,23 @@ export function put(path, body) {
 export function remove(path) {
   return request(path, { method: "DELETE" });
 }
+
+export async function upload(path, formData) {
+  let response;
+  try {
+    response = await fetch(path, { method: "POST", body: formData });
+  } catch (error) {
+    throw new ApiError("Cannot reach the local Lexidia server. Check that it is still running.");
+  }
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch (error) {
+    if (response.ok) throw new ApiError("The server returned an unreadable response.", response.status);
+  }
+  if (!response.ok) {
+    const message = payload?.error?.message || `Upload failed with HTTP ${response.status}.`;
+    throw new ApiError(message, response.status);
+  }
+  return payload;
+}
