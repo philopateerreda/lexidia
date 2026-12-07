@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p2a_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the P2a health, dictionary, words, review, chat, story, and calibration paths."""
+def test_p2b_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the P2b endpoints exist without exposing P3a+ media or character routes."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -36,18 +36,21 @@ def test_p2a_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/words/{word_id}/target",
         "/api/words/{word_id}/ignore",
         "/api/words/{word_id}",
+        "/api/words/{lemma}/contrast",
+        "/api/words/{lemma}/scene",
         "/api/review/due",
         "/api/review/stats",
         "/api/review/{word_id}",
         "/api/chat/sessions",
         "/api/chat/sessions/{session_id}",
         "/api/chat/sessions/{session_id}/messages",
+        "/api/chat/sessions/{session_id}/suggestions",
         "/api/stories",
         "/api/calibration/status",
         "/api/calibration/sessions",
         "/api/calibration/{session_id}/submit",
     }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/chat/sessions/1/suggestions")
+    missing = client.get("/api/media")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

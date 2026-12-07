@@ -49,6 +49,11 @@ P2A_PATHS = P1B_PATHS | {
     "/api/calibration/sessions",
     "/api/calibration/{session_id}/submit",
 }
+P2B_PATHS = P2A_PATHS | {
+    "/api/chat/sessions/{session_id}/suggestions",
+    "/api/words/{lemma}/contrast",
+    "/api/words/{lemma}/scene",
+}
 
 
 def _free_port() -> int:
@@ -414,6 +419,48 @@ def _verify_calibration_and_tracking(client: httpx.Client, base_url: str) -> Non
         raise AssertionError("Genuine chat usage failed to credit learning word.")
 
 
+def _verify_p2b(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P2B_PATHS:
+        raise AssertionError("P2b OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    if client.get(f"{base_url}/static/js/core/tts.js").status_code != 200:
+        raise AssertionError("P2b TTS module unavailable.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    for path in ("/dev/styleguide", "/api/media", "/media", "/characters", "/faults"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P2b route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P2b suggestions, synonym contrast, mental scene, TTS asset, and future 404s verified")
+
+
+def _verify_p2b_features(client: httpx.Client, base_url: str) -> None:
+    chat = client.post(f"{base_url}/api/chat/sessions", json={"mode": "free"}).json()
+    sug = client.get(f"{base_url}/api/chat/sessions/{chat['id']}/suggestions")
+    sug.raise_for_status()
+    if sug.json()["source"] not in {"llm", "fallback"} or not sug.json()["items"]:
+        raise AssertionError(f"P2b suggestions failed: {sug.text}")
+    contrast = client.post(
+        f"{base_url}/api/words/resilient/contrast", json={"compare_with": "tough"}
+    )
+    contrast.raise_for_status()
+    if len(contrast.json()["entries"]) < 2:
+        raise AssertionError("P2b contrast response missing entries.")
+    scene = client.post(f"{base_url}/api/words/resilient/scene")
+    scene.raise_for_status()
+    if not scene.json()["scene_title"] or not scene.json()["visualization_prompts"]:
+        raise AssertionError("P2b scene response missing fields.")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -433,7 +480,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -457,6 +504,7 @@ def _run_smoke(phase: str) -> None:
                         "P1a": _verify_p1a,
                         "P1b": _verify_p1b,
                         "P2a": _verify_p2a,
+                        "P2b": _verify_p2b,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -473,7 +521,7 @@ def _run_smoke(phase: str) -> None:
 def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b", "P2a"))
+    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b"))
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
     print(f"Smoke {arguments.phase}: PASS")

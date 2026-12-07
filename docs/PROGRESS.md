@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a**.
-- P2a is implemented and verified. It adds approximate CEFR calibration (`20261207_0004`), target word pinning with configurable cap, chat usage mastery tracking with meta-question guard and cooldown-gated implicit FSRS reviews, and a comprehensive UI/UX polish across all pages and components.
+- Completed phases: **P0, P1a, P1b, P2a, P2b**.
+- P2b is implemented and verified. It adds async chat word suggestion cards with deterministic fallback, smart-tier synonym contrast and mental scene word insights, and browser Web Speech API TTS with auto-play and speed controls.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,18 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P2b — 2026-12-07
+
+Implemented and verified the complete P2b vertical slice:
+
+- Added `suggest_words.j2`, `word_contrast.j2`, `word_scene.j2`, and deterministic offline `MockLLMProvider` handlers.
+- Added `services/chat/suggestions.py` (`GET /api/chat/sessions/{id}/suggestions`) with deterministic 10-word candidate pool, fast-tier LLM selection validated against the pool, and clean `source: "fallback"` fallback.
+- Added `services/vocab/insights.py` (`POST /api/words/{lemma}/contrast` using WordNet synonyms + stored collocations; `POST /api/words/{lemma}/scene` for sensory mental scenes).
+- Added `core/tts.js`, Chat header auto-play/rate controls, per-reply speaker buttons, Chat suggestion card (modal open, insert, pin, dismiss, inline deck target picker), and Word Modal v2 insight panels.
+- Verified with `python scripts/check_gate.py --phase P2b` (**104 passed**), `python scripts/smoke_test.py --phase P2b`, and `node --check`.
+
+Full evidence: `docs/reports/P2b.md`.
 
 ### P2a — 2026-12-07
 

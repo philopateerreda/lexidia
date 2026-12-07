@@ -46,6 +46,22 @@ def _variables() -> dict[str, object]:
         "invalid_output": "{broken",
         "validation_error": "invalid JSON",
         "expected_schema": '{"type":"object"}',
+        "candidates": [
+            {
+                "lemma": "resilient",
+                "pos": "adjective",
+                "definition": "able to recover",
+                "is_target": True,
+            }
+        ],
+        "recent_context": "user: Tell me about your week.",
+        "lemma": "resilient",
+        "definition": "Able to recover quickly.",
+        "collocations": ["resilient spirit"],
+        "synonyms": ["tough", "adaptable"],
+        "compare_with": "tough",
+        "pos": "adjective",
+        "example_sentence": "She stayed resilient during the storm.",
     }
 
 
@@ -58,6 +74,9 @@ def test_every_prompt_template_renders_with_sample_inputs() -> None:
         "story",
         "story_correction",
         "json_repair",
+        "suggest_words",
+        "word_contrast",
+        "word_scene",
     }
     renderer = PromptRenderer()
     for path in paths:

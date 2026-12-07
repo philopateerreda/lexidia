@@ -15,7 +15,13 @@ from backend.app.schemas.dictionary import (
     WordStatusRequest,
     WordTargetRequest,
 )
+from backend.app.schemas.insights import (
+    WordContrastRequest,
+    WordContrastResponse,
+    WordSceneResponse,
+)
 from backend.app.services.flashcards.deck import add_word
+from backend.app.services.vocab.insights import contrast_word, mental_scene
 from backend.app.services.vocab.tracking import set_word_target
 from backend.app.services.words.service import ignore_word, list_words, remove_word, set_word_status
 
@@ -79,3 +85,35 @@ def remove(session: SessionDep, user: CurrentUserDep, word_id: int) -> Response:
     """Permanently remove an owned word and its review logs."""
     remove_word(session, word_id, user.id)
     return Response(status_code=http_status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{lemma}/contrast", response_model=WordContrastResponse)
+def contrast(
+    session: SessionDep,
+    user: CurrentUserDep,
+    request: Request,
+    lemma: str,
+    payload: WordContrastRequest | None = None,
+) -> WordContrastResponse:
+    """Contrast one word or phrase against WordNet synonyms or a custom word."""
+    _ = user.id
+    compare_with = payload.compare_with if payload else None
+    return contrast_word(
+        session,
+        lemma,
+        compare_with,
+        request.app.state.llm_service,
+        request.app.state.settings.DATA_DIR,
+    )
+
+
+@router.post("/{lemma}/scene", response_model=WordSceneResponse)
+def scene(
+    session: SessionDep,
+    user: CurrentUserDep,
+    request: Request,
+    lemma: str,
+) -> WordSceneResponse:
+    """Generate a memorable sensory mental scene for one word or phrase."""
+    _ = user.id
+    return mental_scene(session, lemma, request.app.state.llm_service)

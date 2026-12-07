@@ -1,9 +1,12 @@
-import { get, post } from "../core/api.js";
+import { get, post, put } from "../core/api.js";
 import { byId, clear, friendlyError, makeElement, renderMarked } from "../core/dom.js";
+import { getTtsSettings, isTtsSupported, saveTtsSettings, speakText } from "../core/tts.js";
 import { openWordModal } from "../components/wordModal.js";
+import { showToast } from "../components/toast.js";
 
 let activeId = null;
 let sending = false;
+let suggestionsDismissed = false;
 
 function sessionStates(visible) {
   ["loading", "empty", "error"].forEach((name) => {
@@ -25,6 +28,23 @@ function updateMessageCount(count) {
 function scrollThreadToBottom() {
   const scroller = byId("chat-scroll");
   scroller.scrollTop = scroller.scrollHeight;
+}
+
+function speakerSvg() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+  poly.setAttribute("points", "11 5 6 9 2 9 2 15 6 15 11 19 11 5");
+  const wave = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  wave.setAttribute("d", "M15.5 8.5a5 5 0 0 1 0 7");
+  svg.append(poly, wave);
+  return svg;
 }
 
 function sessionButton(item) {
@@ -83,7 +103,20 @@ function messageElement(message) {
     },
   });
   const role = message.role === "user" ? "You" : "Lexidia";
-  bubble.appendChild(makeElement("div", { className: "chat-bubble__meta", text: role }));
+  if (message.role === "assistant" && isTtsSupported()) {
+    const head = makeElement("div", { className: "chat-bubble__header" });
+    head.appendChild(makeElement("div", { className: "chat-bubble__meta", text: role }));
+    const speak = makeElement("button", {
+      className: "icon-button chat-speak-btn",
+      attributes: { type: "button", "aria-label": "Listen to assistant reply" },
+    });
+    speak.appendChild(speakerSvg());
+    speak.addEventListener("click", () => speakText(message.content));
+    head.appendChild(speak);
+    bubble.appendChild(head);
+  } else {
+    bubble.appendChild(makeElement("div", { className: "chat-bubble__meta", text: role }));
+  }
   const content = makeElement("div", {
     className: "chat-message__content",
     attributes: { "data-capture-context": "" },
@@ -94,6 +127,113 @@ function messageElement(message) {
   const targets = usedTargetChips(message);
   if (targets) item.appendChild(targets);
   return item;
+}
+
+function suggestionChip(item) {
+  const wrap = makeElement("div", { className: "chat-suggestion" });
+  const wordBtn = makeElement("button", {
+    className: "chat-suggestion__word",
+    text: item.lemma,
+    attributes: { type: "button", title: item.hint },
+  });
+  wordBtn.addEventListener("click", () => openWordModal(item.lemma, "", { source: "chat" }));
+
+  const hint = makeElement("span", { className: "chat-suggestion__hint", text: item.hint, attributes: { title: item.hint } });
+
+  const insertBtn = makeElement("button", {
+    className: "button button--ghost button--small",
+    text: "+",
+    attributes: { type: "button", "aria-label": `Insert ${item.lemma} into message` },
+  });
+  insertBtn.addEventListener("click", () => {
+    const input = byId("chat-input");
+    const spacer = input.value && !input.value.endsWith(" ") ? " " : "";
+    input.value = `${input.value}${spacer}${item.lemma} `;
+    input.focus();
+  });
+
+  const pinBtn = makeElement("button", {
+    className: `button button--small ${item.is_target ? "button--pinned" : "button--ghost"}`,
+    text: item.is_target ? "Pinned" : "Pin",
+    attributes: { type: "button", "aria-pressed": String(item.is_target) },
+  });
+  pinBtn.addEventListener("click", async () => {
+    pinBtn.disabled = true;
+    try {
+      const updated = await put(`/api/words/${item.word_id}/target`, { is_target: !item.is_target });
+      item.is_target = updated.is_target;
+      pinBtn.classList.toggle("button--pinned", updated.is_target);
+      pinBtn.classList.toggle("button--ghost", !updated.is_target);
+      pinBtn.textContent = updated.is_target ? "Pinned" : "Pin";
+      pinBtn.setAttribute("aria-pressed", String(updated.is_target));
+    } catch (error) {
+      showToast(friendlyError(error), "error");
+    } finally {
+      pinBtn.disabled = false;
+    }
+  });
+
+  wrap.append(wordBtn, hint, insertBtn, pinBtn);
+  return wrap;
+}
+
+async function fetchSuggestions(sessionId) {
+  const container = byId("chat-suggestions");
+  if (!sessionId || suggestionsDismissed) {
+    container.hidden = true;
+    return;
+  }
+  try {
+    const payload = await get(`/api/chat/sessions/${sessionId}/suggestions`);
+    if (activeId !== sessionId || suggestionsDismissed || !payload.items.length) {
+      container.hidden = true;
+      return;
+    }
+    const list = byId("chat-suggestions-list");
+    clear(list);
+    payload.items.forEach((item) => list.appendChild(suggestionChip(item)));
+    byId("chat-suggestions-source").textContent = payload.source === "fallback" ? "Deck fallback" : "Suggested";
+    container.hidden = false;
+  } catch (error) {
+    container.hidden = true;
+  }
+}
+
+async function loadTargetPicker() {
+  const list = byId("chat-target-picker-list");
+  clear(list);
+  try {
+    const payload = await get("/api/words", { status: "learning", page_size: 40 });
+    if (!payload.items.length) {
+      list.appendChild(makeElement("span", { className: "text-small text-muted", text: "No learning words in deck yet." }));
+      return;
+    }
+    payload.items.forEach((word) => {
+      const chip = makeElement("button", {
+        className: `chip chip--button${word.is_target ? " chip--accent" : ""}`,
+        text: word.is_target ? `Pinned: ${word.lemma}` : word.lemma,
+        attributes: { type: "button", "aria-pressed": String(word.is_target) },
+      });
+      chip.addEventListener("click", async () => {
+        chip.disabled = true;
+        try {
+          const updated = await put(`/api/words/${word.id}/target`, { is_target: !word.is_target });
+          word.is_target = updated.is_target;
+          chip.classList.toggle("chip--accent", updated.is_target);
+          chip.textContent = updated.is_target ? `Pinned: ${word.lemma}` : word.lemma;
+          chip.setAttribute("aria-pressed", String(updated.is_target));
+          if (activeId !== null) fetchSuggestions(activeId);
+        } catch (error) {
+          showToast(friendlyError(error), "error");
+        } finally {
+          chip.disabled = false;
+        }
+      });
+      list.appendChild(chip);
+    });
+  } catch (error) {
+    list.appendChild(makeElement("span", { className: "text-small text-muted", text: friendlyError(error) }));
+  }
 }
 
 function renderThread(payload) {
@@ -108,11 +248,16 @@ function renderThread(payload) {
 
 async function loadSession(sessionId) {
   activeId = sessionId;
+  suggestionsDismissed = false;
   threadStates("loading");
   clear(byId("chat-thread"));
   try {
     const payload = await get(`/api/chat/sessions/${sessionId}`);
-    if (activeId === sessionId) renderThread(payload);
+    if (activeId === sessionId) {
+      renderThread(payload);
+      if (payload.messages.length) fetchSuggestions(sessionId);
+      else byId("chat-suggestions").hidden = true;
+    }
     await loadSessions(false);
   } catch (error) {
     byId("chat-error-text").textContent = friendlyError(error);
@@ -122,6 +267,8 @@ async function loadSession(sessionId) {
 
 function startNewChat() {
   activeId = null;
+  suggestionsDismissed = false;
+  byId("chat-suggestions").hidden = true;
   clear(byId("chat-thread"));
   byId("chat-title").textContent = "New conversation";
   updateMessageCount(0);
@@ -170,9 +317,14 @@ async function sendMessage() {
     scrollThreadToBottom();
     byId("chat-title").textContent = payload.session.title;
     input.value = "";
+    suggestionsDismissed = false;
     if (payload.user_message.meta?.used_targets?.length) {
       document.dispatchEvent(new CustomEvent("lexidia:review-changed"));
     }
+    if (getTtsSettings().autoPlay) {
+      speakText(payload.assistant_message.content);
+    }
+    fetchSuggestions(sessionId);
     await loadSessions(false);
   } catch (error) {
     byId("chat-send-error-text").textContent = `${friendlyError(error)} Your text is still here.`;
@@ -183,7 +335,50 @@ async function sendMessage() {
   }
 }
 
+function syncTtsControls() {
+  const supported = isTtsSupported();
+  const autoPlayBtn = byId("chat-autoplay");
+  const rateSelect = byId("chat-tts-rate");
+  byId("chat-tts-unavailable").hidden = supported;
+  autoPlayBtn.hidden = !supported;
+  rateSelect.hidden = !supported;
+  if (!supported) return;
+  const settings = getTtsSettings();
+  autoPlayBtn.textContent = `Auto-play: ${settings.autoPlay ? "On" : "Off"}`;
+  autoPlayBtn.classList.toggle("button--pinned", settings.autoPlay);
+  autoPlayBtn.setAttribute("aria-pressed", String(settings.autoPlay));
+  rateSelect.value = String(settings.rate);
+}
+
 function initializeChat() {
+  syncTtsControls();
+  byId("chat-autoplay").addEventListener("click", () => {
+    const next = saveTtsSettings({ autoPlay: !getTtsSettings().autoPlay });
+    syncTtsControls();
+    showToast(next.autoPlay ? "Auto-play enabled for replies." : "Auto-play turned off.");
+  });
+  byId("chat-tts-rate").addEventListener("change", (event) => {
+    saveTtsSettings({ rate: Number(event.target.value) });
+  });
+  byId("chat-targets-toggle").addEventListener("click", () => {
+    const panel = byId("chat-target-picker");
+    const open = panel.hidden;
+    panel.hidden = !open;
+    byId("chat-targets-toggle").setAttribute("aria-expanded", String(open));
+    if (open) loadTargetPicker();
+  });
+  byId("chat-targets-close").addEventListener("click", () => {
+    byId("chat-target-picker").hidden = true;
+    byId("chat-targets-toggle").setAttribute("aria-expanded", "false");
+  });
+  byId("chat-suggestions-dismiss").addEventListener("click", () => {
+    suggestionsDismissed = true;
+    byId("chat-suggestions").hidden = true;
+  });
+  byId("chat-suggestions-refresh").addEventListener("click", () => {
+    suggestionsDismissed = false;
+    if (activeId !== null) fetchSuggestions(activeId);
+  });
   byId("chat-new").addEventListener("click", startNewChat);
   byId("chat-composer").addEventListener("submit", (event) => {
     event.preventDefault();

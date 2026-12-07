@@ -1,5 +1,6 @@
 import { get, post, put } from "../core/api.js";
 import { byId, clear, friendlyError, makeElement } from "../core/dom.js";
+import { isTtsSupported, speakText } from "../core/tts.js";
 import { showToast } from "./toast.js";
 
 let currentLookup = null;
@@ -24,6 +25,14 @@ function setView(view) {
   byId("word-modal-content").hidden = view !== "content";
 }
 
+function resetInsights() {
+  byId("word-modal-compare").value = "";
+  byId("word-modal-insight-loading").hidden = true;
+  byId("word-modal-insight-error").hidden = true;
+  byId("word-modal-contrast-panel").hidden = true;
+  byId("word-modal-scene-panel").hidden = true;
+}
+
 function addMetadata(payload) {
   const meta = byId("word-modal-meta");
   clear(meta);
@@ -39,6 +48,7 @@ function addMetadata(payload) {
   const ipa = byId("word-modal-ipa");
   ipa.textContent = first?.ipa || "";
   ipa.hidden = !first?.ipa;
+  byId("word-modal-speak").hidden = !isTtsSupported();
 }
 
 function appendDefinition(entry, index) {
@@ -115,11 +125,13 @@ export async function openWordModal(word, context = "", options = {}) {
   currentSourceRefId = options.sourceRefId || null;
   byId("word-modal-title").textContent = word;
   byId("word-modal-ipa").hidden = true;
+  byId("word-modal-speak").hidden = true;
   clear(byId("word-modal-meta"));
   byId("word-modal-add").disabled = true;
   byId("word-modal-target").hidden = true;
   byId("word-modal-mastery-wrap").hidden = true;
   byId("word-modal-deck-status").textContent = "";
+  resetInsights();
   setView("loading");
   if (!dialog.open) dialog.showModal();
   try {
@@ -128,6 +140,62 @@ export async function openWordModal(word, context = "", options = {}) {
   } catch (error) {
     byId("word-modal-error-text").textContent = friendlyError(error);
     setView("error");
+  }
+}
+
+async function loadContrast() {
+  if (!currentLookup) return;
+  const compare = byId("word-modal-compare").value.trim();
+  byId("word-modal-insight-error").hidden = true;
+  byId("word-modal-insight-loading").hidden = false;
+  byId("word-modal-contrast-btn").disabled = true;
+  try {
+    const payload = await post(`/api/words/${encodeURIComponent(currentLookup.lemma)}/contrast`, {
+      compare_with: compare || null,
+    });
+    byId("word-modal-contrast-summary").textContent = payload.summary;
+    const list = byId("word-modal-contrast-list");
+    clear(list);
+    payload.entries.forEach((entry) => {
+      const box = makeElement("div", { className: "modal__contrast-item" });
+      box.appendChild(makeElement("strong", { text: entry.word }));
+      box.appendChild(makeElement("span", { className: "text-small text-muted", text: `${entry.register_note} · ${entry.tone}` }));
+      if (entry.collocations?.length) {
+        box.appendChild(makeElement("span", { className: "text-small", text: `Collocations: ${entry.collocations.join(", ")}` }));
+      }
+      box.appendChild(makeElement("p", { className: "modal__example", text: entry.example_sentence }));
+      list.appendChild(box);
+    });
+    byId("word-modal-contrast-panel").hidden = false;
+  } catch (error) {
+    byId("word-modal-insight-error-text").textContent = friendlyError(error);
+    byId("word-modal-insight-error").hidden = false;
+  } finally {
+    byId("word-modal-insight-loading").hidden = true;
+    byId("word-modal-contrast-btn").disabled = false;
+  }
+}
+
+async function loadScene() {
+  if (!currentLookup) return;
+  byId("word-modal-insight-error").hidden = true;
+  byId("word-modal-insight-loading").hidden = false;
+  byId("word-modal-scene-btn").disabled = true;
+  try {
+    const payload = await post(`/api/words/${encodeURIComponent(currentLookup.lemma)}/scene`, {});
+    byId("word-modal-scene-title").textContent = payload.scene_title;
+    byId("word-modal-scene-body").textContent = payload.scene;
+    const prompts = byId("word-modal-scene-prompts");
+    clear(prompts);
+    payload.visualization_prompts.forEach((line) => prompts.appendChild(makeElement("li", { text: line })));
+    byId("word-modal-scene-anchor").textContent = payload.anchor_sentence;
+    byId("word-modal-scene-panel").hidden = false;
+  } catch (error) {
+    byId("word-modal-insight-error-text").textContent = friendlyError(error);
+    byId("word-modal-insight-error").hidden = false;
+  } finally {
+    byId("word-modal-insight-loading").hidden = true;
+    byId("word-modal-scene-btn").disabled = false;
   }
 }
 
@@ -186,6 +254,11 @@ function initializeWordModal() {
   byId("word-modal-close").addEventListener("click", () => dialog.close());
   byId("word-modal-add").addEventListener("click", addCurrentWord);
   byId("word-modal-target").addEventListener("click", toggleTargetPin);
+  byId("word-modal-speak").addEventListener("click", () => {
+    if (currentLookup?.lemma) speakText(currentLookup.lemma);
+  });
+  byId("word-modal-contrast-btn").addEventListener("click", loadContrast);
+  byId("word-modal-scene-btn").addEventListener("click", loadScene);
   byId("word-modal-retry").addEventListener("click", () => {
     const options = { source: currentSource, sourceRefId: currentSourceRefId };
     if (currentLookup?.query) openWordModal(currentLookup.query, currentContext, options);

@@ -9,6 +9,12 @@
     <p class="page-heading__description">Practice natural conversation. Learning words used genuinely in sentences earn mastery credit; double-click or highlight any word to inspect it.</p>
   </div>
   <div class="page-heading__actions">
+    <button class="button button--secondary button--small" id="chat-autoplay" type="button" aria-pressed="false">Auto-play: Off</button>
+    <select class="input__select chat-tts-rate" id="chat-tts-rate" aria-label="Speech speed">
+      <option value="0.85">0.85x</option>
+      <option value="1" selected>1.0x</option>
+      <option value="1.15">1.15x</option>
+    </select>
     <button class="button" id="chat-new" type="button">New chat</button>
   </div>
 </header>
@@ -28,8 +34,19 @@
   <section class="card chat-workspace" aria-label="Current conversation">
     <header class="chat-workspace__header">
       <h2 class="chat-workspace__title" id="chat-title">New conversation</h2>
-      <span class="chip" id="chat-message-badge">0 messages</span>
+      <div class="chat-workspace__tools">
+        <span class="text-small text-muted" id="chat-tts-unavailable" hidden>Speech unavailable</span>
+        <button class="button button--ghost button--small" id="chat-targets-toggle" type="button" aria-expanded="false">Pick targets</button>
+        <span class="chip" id="chat-message-badge">0 messages</span>
+      </div>
     </header>
+    <div class="chat-target-picker" id="chat-target-picker" hidden>
+      <div class="chat-target-picker__head">
+        <span class="text-small text-muted">Pin active learning targets to prioritize in suggestions</span>
+        <button class="button button--ghost button--small" id="chat-targets-close" type="button">Close</button>
+      </div>
+      <div class="chat-target-picker__list" id="chat-target-picker-list"></div>
+    </div>
     <div class="chat-workspace__scroll" id="chat-scroll">
       <div class="loading-state" id="chat-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Loading messages…</span></div>
       <div class="empty-state empty-state--error" id="chat-error" role="alert" hidden>
@@ -51,6 +68,19 @@
       <ol class="chat-thread" id="chat-thread" aria-live="polite" aria-label="Chat messages" hidden></ol>
       <div class="chat-typing" id="chat-typing" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Lexidia is writing…</span></div>
     </div>
+    <section class="chat-suggestions" id="chat-suggestions" aria-label="Suggested words to use" hidden>
+      <div class="chat-suggestions__head">
+        <div class="chat-suggestions__title-row">
+          <span class="chat-suggestions__label">Try using in your reply</span>
+          <span class="chip" id="chat-suggestions-source">Suggested</span>
+        </div>
+        <div class="chat-suggestions__controls">
+          <button class="button button--ghost button--small" id="chat-suggestions-refresh" type="button">Refresh</button>
+          <button class="button button--ghost button--small" id="chat-suggestions-dismiss" type="button">Hide</button>
+        </div>
+      </div>
+      <div class="chat-suggestions__list" id="chat-suggestions-list"></div>
+    </section>
     <div class="chat-composer-error" id="chat-send-error" role="alert" hidden>
       <span id="chat-send-error-text">Your message was not sent.</span>
       <button class="button button--secondary button--small" id="chat-send-retry" type="button">Retry</button>

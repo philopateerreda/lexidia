@@ -10,6 +10,7 @@ from backend.app.schemas.chat import (
     ChatSessionCreate,
     ChatSessionDetail,
     ChatSessionListResponse,
+    SuggestionResponse,
 )
 from backend.app.services.chat.service import (
     create_chat_session,
@@ -17,6 +18,7 @@ from backend.app.services.chat.service import (
     list_chat_sessions,
     send_chat_message,
 )
+from backend.app.services.chat.suggestions import get_chat_suggestions
 
 router = APIRouter(prefix="/api/chat/sessions", tags=["chat"])
 
@@ -53,3 +55,11 @@ def message(
     return send_chat_message(
         session, session_id, payload.content, request.app.state.llm_service, user.id
     )
+
+
+@router.get("/{session_id}/suggestions", response_model=SuggestionResponse)
+def suggestions(
+    session: SessionDep, user: CurrentUserDep, request: Request, session_id: int
+) -> SuggestionResponse:
+    """Return 3-5 candidate vocabulary suggestions for the next reply."""
+    return get_chat_suggestions(session, session_id, request.app.state.llm_service, user.id)

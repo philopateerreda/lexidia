@@ -134,6 +134,53 @@
   max-width: 180px;
 }
 
+.modal__insights {
+  border-top: var(--border-w) solid var(--color-border);
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.modal__insight-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.modal__compare-input {
+  flex: 1 1 160px;
+  min-height: var(--space-6);
+}
+
+.modal__insight-card {
+  display: grid;
+  gap: var(--space-2-5);
+  padding: var(--space-4);
+}
+
+.modal__contrast-list {
+  display: grid;
+  gap: var(--space-2-5);
+}
+
+.modal__contrast-item {
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+}
+
+.modal__scene-prompts {
+  display: grid;
+  font-size: var(--text-sm);
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+}
+
 .selection-chip {
   align-items: center;
   background: var(--color-accent);

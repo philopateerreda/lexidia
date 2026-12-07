@@ -58,3 +58,23 @@ class ChatMessageExchange(BaseModel):
     session: ChatSessionSummary
     user_message: ChatMessageResponse
     assistant_message: ChatMessageResponse
+
+
+class SuggestionItem(BaseModel):
+    """Represent one suggested vocabulary item with a short contextual hint."""
+
+    word_id: int
+    lemma: str
+    pos: str | None
+    cefr_level: str | None
+    is_target: bool
+    mastery_weight: float
+    hint: str
+
+
+class SuggestionResponse(BaseModel):
+    """Return LLM-ranked or deterministic fallback vocabulary suggestions for chat."""
+
+    session_id: int
+    source: Literal["llm", "fallback", "empty"]
+    items: list[SuggestionItem]

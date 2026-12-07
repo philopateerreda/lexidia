@@ -1,4 +1,4 @@
-"""Deterministic, network-free chat and story completions for local development."""
+"""Deterministic, network-free completions across chat, stories, and P2b insights."""
 
 import json
 import re
@@ -37,6 +37,83 @@ def _story(prompt: str) -> str:
     return json.dumps({"story": " ".join([introduction, *sentences])})
 
 
+def _suggestions(prompt: str) -> str:
+    block = re.search(r"Candidates:\n(.*?)\n\nRecent conversation:", prompt, re.DOTALL)
+    items: list[dict[str, str]] = []
+    if block:
+        for line in block.group(1).splitlines():
+            match = re.match(r"-\s+([^(]+?)\s+\(", line)
+            if not match:
+                continue
+            lemma = match.group(1).strip()
+            items.append(
+                {
+                    "lemma": lemma,
+                    "hint": f"Use '{lemma}' to add specific detail to your reply.",
+                }
+            )
+            if len(items) >= 5:
+                break
+    return json.dumps({"suggestions": items})
+
+
+def _extract_field(prompt: str, name: str, default: str = "") -> str:
+    match = re.search(rf"{re.escape(name)}:\s*([^\n]+)", prompt)
+    return match.group(1).strip() if match else default
+
+
+def _contrast(prompt: str) -> str:
+    lemma = _extract_field(prompt, "Target lemma", "word")
+    compare_with = _extract_field(prompt, "Compare with", "")
+    synonyms_raw = _extract_field(prompt, "Candidate synonyms", "")
+    alternatives = [
+        item.strip()
+        for item in [compare_with, *synonyms_raw.split(",")]
+        if item.strip() and item.strip() not in {"Automatic close synonyms", "None found"}
+    ]
+    words = [lemma, *dict.fromkeys(word for word in alternatives if word.lower() != lemma.lower())]
+    if len(words) == 1:
+        words.append("alternative")
+    entries = [
+        {
+            "word": word,
+            "register_note": "Neutral to conversational" if idx == 0 else "Slightly more formal",
+            "tone": "Direct and clear" if idx == 0 else "Nuanced emphasis",
+            "collocations": [f"{word} clearly", f"practical {word}"],
+            "example_sentence": f"In everyday conversation, '{word}' fits this context naturally.",
+        }
+        for idx, word in enumerate(words[:3])
+    ]
+    return json.dumps(
+        {
+            "summary": (
+                f"'{lemma}' differs subtly in tone and typical collocations from its neighbors."
+            ),
+            "entries": entries,
+        }
+    )
+
+
+def _scene(prompt: str) -> str:
+    lemma = _extract_field(prompt, "Lemma", "word")
+    return json.dumps(
+        {
+            "scene_title": f"Quiet Focus: {lemma.title()}",
+            "scene": (
+                f"Picture a sunlit corner table with rain tapping on the glass. Someone uses "
+                f"'{lemma}' aloud while sketching an example in a notebook, tying the sound "
+                "and meaning to the warm coffee cup nearby."
+            ),
+            "visualization_prompts": [
+                f"See the word '{lemma}' written boldly across the open page.",
+                "Hear the rhythm of the sentence spoken calmly in the room.",
+                "Notice one physical detail around you that anchors the meaning.",
+            ],
+            "anchor_sentence": f"Hearing '{lemma}' in a real scene helps recall come effortlessly.",
+        }
+    )
+
+
 class MockLLMProvider(LLMProvider):
     """Return repeatable task-aware text or JSON without reading credentials or network."""
 
@@ -58,6 +135,12 @@ class MockLLMProvider(LLMProvider):
             task = _task(prompt.split("Original prompt:", 1)[-1])
         if task in {"story", "story_correction"}:
             return _story(prompt)
+        if task == "suggest_words":
+            return _suggestions(prompt)
+        if task == "word_contrast":
+            return _contrast(prompt)
+        if task == "word_scene":
+            return _scene(prompt)
         if task == "chat_reply":
             latest = next(
                 (item["content"] for item in reversed(messages) if item["role"] == "user"),

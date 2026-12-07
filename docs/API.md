@@ -1,5 +1,11 @@
 # API
 
+## P2b additions
+
+- `GET /api/chat/sessions/{session_id}/suggestions`: returns 3–5 suggested deck words (`source`: `llm | fallback | empty`) with short contextual hints.
+- `POST /api/words/{lemma}/contrast`: optional `{compare_with}`, contrasts register, tone, collocations, and example sentences against WordNet synonyms or chosen comparison word.
+- `POST /api/words/{lemma}/scene`: generates a sensory mental scene, visualization prompts, and anchor sentence.
+
 ## P2a additions
 
 - `GET /api/calibration/status`: returns stored `cefr_estimate`, `is_approximate=true`, `label`, `calibrated_at`, and disclaimer `note`.

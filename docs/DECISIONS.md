@@ -107,3 +107,7 @@ Calibration sessions use `chat_sessions(mode='calibration')` for session ID cont
 ## D025: Keep mastery bars and chat layout within zero-inline-style vanilla constraints
 
 Mastery progress bars in Words and Word Modal use native semantic `<progress>` elements styled via `progress-bar.css`, while the Chat workspace uses a viewport-aware CSS height token (`--chat-workspace-h`) in `tokens.css` rather than inline styles or JavaScript layout mutation.
+
+## D026: Resolve WordNet corpora safely across test and production data directories
+
+`services/vocab/insights.py` adds both `DATA_DIR/cache/nltk_data` and `PROJECT_ROOT/data/cache/nltk_data` to `nltk.data.path` and catches `LookupError` gracefully so WordNet synonym lookup works identically when `DATA_DIR` is pointed to an isolated temporary folder during tests or smoke runs.

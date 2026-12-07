@@ -4,6 +4,9 @@
       <div class="modal__title-row">
         <h2 id="word-modal-title">Word lookup</h2>
         <span class="chip" id="word-modal-ipa"></span>
+        <button class="icon-button" id="word-modal-speak" type="button" aria-label="Pronounce word" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
       </div>
       <div class="chip-list" id="word-modal-meta" aria-label="Word metadata"></div>
     </div>
@@ -25,6 +28,28 @@
       <section class="modal__section" id="word-modal-collocations-section" hidden>
         <h3 class="modal__section-title">Collocations</h3>
         <div class="chip-list" id="word-modal-collocations"></div>
+      </section>
+      <section class="modal__insights" aria-label="Word insights">
+        <div class="modal__insight-controls">
+          <input class="input modal__compare-input" id="word-modal-compare" type="text" maxlength="100" placeholder="Optional word to compare…">
+          <button class="button button--secondary button--small" id="word-modal-contrast-btn" type="button">Contrast synonyms</button>
+          <button class="button button--secondary button--small" id="word-modal-scene-btn" type="button">Picture it</button>
+        </div>
+        <div class="loading-state" id="word-modal-insight-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Generating insight…</span></div>
+        <div class="empty-state empty-state--error" id="word-modal-insight-error" role="alert" hidden>
+          <p class="empty-state__description" id="word-modal-insight-error-text"></p>
+        </div>
+        <article class="card card--subtle modal__insight-card" id="word-modal-contrast-panel" hidden>
+          <h3 class="modal__section-title">Synonym contrast</h3>
+          <p class="text-small" id="word-modal-contrast-summary"></p>
+          <div class="modal__contrast-list" id="word-modal-contrast-list"></div>
+        </article>
+        <article class="card card--subtle modal__insight-card" id="word-modal-scene-panel" hidden>
+          <h3 class="modal__section-title" id="word-modal-scene-title">Mental scene</h3>
+          <p id="word-modal-scene-body"></p>
+          <ul class="modal__scene-prompts" id="word-modal-scene-prompts"></ul>
+          <p class="modal__example" id="word-modal-scene-anchor"></p>
+        </article>
       </section>
       <p class="text-small text-muted">Tip: double-click any word in a definition, or select up to three words, to look it up next.</p>
     </div>

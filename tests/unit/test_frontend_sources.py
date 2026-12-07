@@ -77,3 +77,15 @@ def test_p2a_calibration_targets_and_chat_chip_contracts() -> None:
     assert "used_targets" in chat and "used: " in chat
     modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
     assert "word-modal-target" in modal and "word-modal-mastery-bar" in modal
+
+
+def test_p2b_suggestions_insights_and_tts_contracts() -> None:
+    """P2b wires suggestions card, contrast/scene actions, and localStorage TTS wrapper."""
+    tts = (JS_ROOT / "core" / "tts.js").read_text(encoding="utf-8")
+    assert "speechSynthesis" in tts and "localStorage" in tts
+    chat = (JS_ROOT / "pages" / "chat.js").read_text(encoding="utf-8")
+    assert "/suggestions" in chat and "chat-suggestions-dismiss" in chat
+    assert "speakText" in chat and "chat-autoplay" in chat
+    modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
+    assert "/contrast" in modal and "/scene" in modal
+    assert "word-modal-contrast-btn" in modal and "word-modal-scene-btn" in modal
