@@ -1,0 +1,105 @@
+{% extends "layouts/base.html" %}
+{% block title %}Phonetics · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/phonetics.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/phonetics.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="phonetics-header">
+    <div>
+      <h1>Phonetics mastery</h1>
+      <p class="page-subtitle">Explore English phonemes, look up offline CMU pronunciations, and sharpen your ear on minimal pairs.</p>
+    </div>
+    <div class="phonetics-notation" role="group" aria-label="Symbol display mode">
+      <button class="button button--small button--secondary" id="phonetics-notation-ipa" type="button" aria-pressed="true">IPA symbols</button>
+      <button class="button button--small button--secondary" id="phonetics-notation-simple" type="button" aria-pressed="false">Simple symbols</button>
+    </div>
+  </div>
+</header>
+
+<div class="card card--subtle phonetics-notice text-small" id="phonetics-scope-notice">
+  <strong>Audio scope:</strong> Spoken examples use your browser's Web Speech synthesis voice. Live microphone pronunciation scoring is out of scope.
+</div>
+
+<div class="loading-state" id="phonetics-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading phonetics reference…</span></div>
+<div class="empty-state empty-state--error" id="phonetics-error" hidden>
+  <p class="empty-state__description" id="phonetics-error-text"></p>
+  <button class="button button--secondary" id="phonetics-retry" type="button">Try again</button>
+</div>
+
+<div class="phonetics-stack" id="phonetics-content" hidden>
+  <div class="phonetics-top-grid">
+    <section class="card phonetics-panel" aria-labelledby="phonetics-lookup-heading">
+      <h2 id="phonetics-lookup-heading">Word pronunciation breakdown</h2>
+      <form class="phonetics-lookup-form" id="phonetics-lookup-form">
+        <label class="visually-hidden" for="phonetics-word-input">English word</label>
+        <input class="input" id="phonetics-word-input" type="search" maxlength="80" placeholder="Type a word (e.g. resilient, thought)…" required>
+        <button class="button" type="submit">Analyze</button>
+      </form>
+      <div class="empty-state" id="phonetics-word-notfound" hidden>
+        <p class="empty-state__description" id="phonetics-word-notfound-text"></p>
+      </div>
+      <div class="phonetics-word-result" id="phonetics-word-result" hidden>
+        <div class="phonetics-word-head">
+          <div>
+            <strong class="phonetics-word-title" id="phonetics-word-title"></strong>
+            <span class="chip chip--accent" id="phonetics-word-transcription"></span>
+          </div>
+          <button class="button button--secondary button--small" id="phonetics-word-speak" type="button">Play audio</button>
+        </div>
+        <div class="phonetics-steps" id="phonetics-word-steps"></div>
+      </div>
+    </section>
+
+    <section class="card phonetics-panel" aria-labelledby="phonetics-drills-heading">
+      <div class="phonetics-panel__head">
+        <h2 id="phonetics-drills-heading">Ear & symbol drills</h2>
+        <span class="chip chip--accent" id="phonetics-drill-score">Score 0 / 0</span>
+      </div>
+      <div class="phonetics-drill-tabs">
+        <button class="button button--small button--secondary" id="phonetics-mode-pairs" type="button" aria-pressed="true">Minimal pairs</button>
+        <button class="button button--small button--secondary" id="phonetics-mode-symbols" type="button" aria-pressed="false">Symbol match</button>
+      </div>
+      <div class="phonetics-pair-filters" id="phonetics-pair-filters">
+        <select class="input phonetics-filter-select" id="phonetics-contrast-select" aria-label="Filter contrast group">
+          <option value="">All contrast groups</option>
+        </select>
+        <label class="phonetics-expand-label text-small">
+          <input id="phonetics-expand-toggle" type="checkbox">
+          Expand via cmudict
+        </label>
+      </div>
+
+      <div class="phonetics-drill-stage" id="phonetics-drill-stage" hidden>
+        <div class="phonetics-drill-top">
+          <span class="chip" id="phonetics-drill-group"></span>
+          <span class="text-small text-muted" id="phonetics-drill-progress">1 of 1</span>
+        </div>
+        <p class="phonetics-drill-prompt" id="phonetics-drill-prompt"></p>
+        <div class="phonetics-drill-audio-row">
+          <button class="button button--secondary button--small" id="phonetics-drill-play" type="button">Play target sound</button>
+          <span class="text-small text-muted" id="phonetics-drill-cue"></span>
+        </div>
+        <div class="phonetics-drill-options" id="phonetics-drill-options"></div>
+        <article class="card card--subtle phonetics-feedback" id="phonetics-drill-feedback" hidden>
+          <strong id="phonetics-feedback-title"></strong>
+          <p class="text-small" id="phonetics-feedback-detail"></p>
+          <div class="phonetics-feedback__actions">
+            <button class="button button--small button--secondary" id="phonetics-drill-next" type="button">Next item</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <section class="card phonetics-panel" aria-labelledby="phonetics-cue-heading">
+    <div class="phonetics-panel__head">
+      <h2 id="phonetics-cue-heading">Interactive phoneme chart</h2>
+      <span class="text-small text-muted" id="phonetics-selected-cue">Click any symbol to hear its example word and articulation cue.</span>
+    </div>
+    <h3>Vowels & diphthongs</h3>
+    <div class="phonetics-chart-grid" id="phonetics-vowels-grid"></div>
+    <h3>Consonants</h3>
+    <div class="phonetics-chart-grid" id="phonetics-consonants-grid"></div>
+  </section>
+</div>
+{% endblock %}

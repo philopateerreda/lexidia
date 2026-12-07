@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p4b_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the P4b endpoints exist without exposing P4c phonetics routes."""
+def test_p4c_api_surface_matches_complete_specification(client: TestClient) -> None:
+    """Every specified P4c API endpoint exists with dev-only routes absent in test mode."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -63,8 +63,12 @@ def test_p4b_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/faults/drills",
         "/api/faults/drills/{error_id}/answer",
         "/api/wordmap/{lemma}",
+        "/api/phonetics/chart",
+        "/api/phonetics/pronounce/{word}",
+        "/api/phonetics/drills/symbol-match",
+        "/api/phonetics/drills/minimal-pairs",
     }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/phonetics/chart")
+    missing = client.get("/dev/styleguide")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

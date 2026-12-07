@@ -136,3 +136,11 @@ def test_p4b_wordmap_cytoscape_and_modal_related_contracts() -> None:
     assert "/api/wordmap/" in wordmap and "renderWordGraph" in wordmap
     modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
     assert "loadWordRelated" in modal and "max_nodes: 20" in modal
+
+
+def test_p4c_phonetics_notation_chart_and_drills_contracts() -> None:
+    """P4c Phonetics page persists notation toggle in localStorage and drives TTS drills."""
+    phonetics = (JS_ROOT / "pages" / "phonetics.js").read_text(encoding="utf-8")
+    assert "localStorage" in phonetics and "lexidia-phonetics-notation" in phonetics
+    assert "/api/phonetics/chart" in phonetics and "speakText" in phonetics
+    assert "/api/phonetics/drills/minimal-pairs" in phonetics

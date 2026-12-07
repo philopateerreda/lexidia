@@ -235,6 +235,13 @@ Response fields are `story`, `genre`, `words` (selected typed word objects), `fo
 
 - `GET /api/wordmap/{lemma}`: Accepts optional `depth` (`1` or `2`, default `1`) and `max_nodes` (`2..60`, default `60`). Returns `{center, depth, max_nodes, nodes, edges}` merging WordNet links, stored context/chat co-occurrence, and normalized `float32` vector similarity with live deck status and mastery.
 
+## Phonetics & pronunciation (P4c)
+
+- `GET /api/phonetics/chart`: Returns grouped vowels/diphthongs and consonants in IPA and simplified notation plus explicit Web Speech TTS and out-of-scope scoring notes.
+- `GET /api/phonetics/pronounce/{word}`: Resolves offline `cmudict` ARPABET phonemes, IPA, and simplified respelling; returns clean `found: false` when absent.
+- `GET /api/phonetics/drills/symbol-match`: Generates multiple-choice phoneme symbol drills (`limit`).
+- `GET /api/phonetics/drills/minimal-pairs`: Returns contrast-grouped minimal pairs (`contrast_group`, `expand`, `limit`), optionally including Zipf-filtered 1-phoneme-diff `cmudict` neighbors.
+
 ## Server-rendered pages
 
 These routes are excluded from OpenAPI:

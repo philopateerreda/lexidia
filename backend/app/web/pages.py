@@ -82,6 +82,12 @@ def wordmap(request: Request) -> Response:
     return _render(request, "pages/wordmap.html", "wordmap")
 
 
+@router.get("/phonetics", include_in_schema=False)
+def phonetics(request: Request) -> Response:
+    """Render the IPA chart, pronunciation lookup, and minimal-pair drills page."""
+    return _render(request, "pages/phonetics.html", "phonetics")
+
+
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)
 def styleguide(request: Request) -> Response:
     """Render the design reference only when its router is enabled in dev mode."""

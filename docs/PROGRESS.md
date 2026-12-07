@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a, P4b**.
-- P4b is implemented and verified. It adds the fast precomputed `float32` NumPy vector matrix cache (`data/cache/word_vectors.npz`) using a single `matrix @ vec` dot product combined with WordNet relations and chat/context co-occurrence, bounded LRU topology caching (`WORDMAP_MAX_NODES=60`), vendored Cytoscape.js `3.30.2`, `components/graphView.js`, the `/wordmap` explorer page, and Word Modal v4 `"Related"` tab.
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a, P4b, P4c**.
+- P4c is implemented and verified. It adds curated ARPABET/IPA, simple-respelling, and 44-pair minimal-pair seed datasets (`data/seeds/phonetics/`), `cmudict` pronunciation breakdown lookup, `symbol_match` and Zipf-filtered expanded `minimal_pair` drills, `/api/phonetics/*`, and the `/phonetics` Phonetics Mastery page.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,17 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P4c — 2026-12-07
+
+Implemented and verified the complete P4c vertical slice:
+
+- Added `data/seeds/phonetics/{arpabet_ipa,simple_symbols,minimal_pairs}.json` (41 phoneme definitions and 44 minimal pairs grouped across 9 contrasts).
+- Extended `nlp/pronunciation.py` with phoneme-step output and added `services/phonetics/` (`get_phonetics_chart`, `get_pronunciation`, `symbol_match`, and `minimal_pair` drills with Zipf-filtered `cmudict` expansion).
+- Exposed `/api/phonetics/{chart,pronounce/{word},drills/symbol-match,drills/minimal-pairs}` and the `/phonetics` UI with `localStorage` IPA vs. Simple toggle, clickable TTS tiles, interactive drills, and explicit audio-scope notice.
+- Verified with `python scripts/check_gate.py --phase P4c` (**143 passed**), `python scripts/smoke_test.py --phase P4c`, and `node --check`.
+
+Full evidence: `docs/reports/P4c.md`.
 
 ### P4b — 2026-12-07
 

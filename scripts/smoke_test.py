@@ -78,6 +78,12 @@ P4A_PATHS = P3C_PATHS | {
 P4B_PATHS = P4A_PATHS | {
     "/api/wordmap/{lemma}",
 }
+P4C_PATHS = P4B_PATHS | {
+    "/api/phonetics/chart",
+    "/api/phonetics/pronounce/{word}",
+    "/api/phonetics/drills/symbol-match",
+    "/api/phonetics/drills/minimal-pairs",
+}
 
 
 def _free_port() -> int:
@@ -767,6 +773,60 @@ def _verify_p4b(client: httpx.Client, base_url: str, process: subprocess.Popen[b
     print("P4b vector-backed Word Map, Cytoscape vendor asset, and future 404s verified")
 
 
+def _verify_p4c_phonetics(client: httpx.Client, base_url: str) -> None:
+    chart = client.get(f"{base_url}/api/phonetics/chart")
+    chart.raise_for_status()
+    if len(chart.json()["vowels"]) < 12 or len(chart.json()["consonants"]) < 22:
+        raise AssertionError("Phonetics chart inventory incomplete.")
+    pron = client.get(f"{base_url}/api/phonetics/pronounce/apple")
+    pron.raise_for_status()
+    if not pron.json().get("found"):
+        raise AssertionError("cmudict pronunciation lookup failed for apple.")
+    missing = client.get(f"{base_url}/api/phonetics/pronounce/zxqvnotaword")
+    missing.raise_for_status()
+    if missing.json().get("found") is not False:
+        raise AssertionError("Missing word should return found=false.")
+    sym = client.get(f"{base_url}/api/phonetics/drills/symbol-match")
+    sym.raise_for_status()
+    pairs = client.get(
+        f"{base_url}/api/phonetics/drills/minimal-pairs",
+        params={"expand": True, "limit": 20},
+    )
+    pairs.raise_for_status()
+    if len(pairs.json()["items"]) < 10:
+        raise AssertionError("Minimal-pair drills incomplete.")
+
+
+def _verify_p4c(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P4C_PATHS:
+        raise AssertionError("P4c OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    for page in ("/media", "/characters", "/faults", "/wordmap", "/phonetics"):
+        if client.get(f"{base_url}{page}").status_code != 200:
+            raise AssertionError(f"P4c page {page} failed.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    _verify_p3b_features(client, base_url)
+    _verify_p3c_images(client, base_url, lemma)
+    _verify_p4a_faults(client, base_url)
+    _verify_p4b_wordmap(client, base_url, lemma)
+    _verify_p4c_phonetics(client, base_url)
+    if client.get(f"{base_url}/dev/styleguide").status_code != 404:
+        raise AssertionError("Dev-only styleguide unexpectedly exposed.")
+    print(json.dumps(payload, sort_keys=True))
+    print("P4c phonetics chart, cmudict lookup, and drills verified")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -786,7 +846,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b", "P4c"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -816,6 +876,7 @@ def _run_smoke(phase: str) -> None:
                         "P3c": _verify_p3c,
                         "P4a": _verify_p4a,
                         "P4b": _verify_p4b,
+                        "P4c": _verify_p4c,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -835,7 +896,7 @@ def main() -> int:
     parser.add_argument(
         "--phase",
         required=True,
-        choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b"),
+        choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b", "P4c"),
     )
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)

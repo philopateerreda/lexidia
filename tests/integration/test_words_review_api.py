@@ -95,12 +95,12 @@ def test_words_filters_pagination_and_validation(seeded_client: TestClient) -> N
     assert too_long.status_code == 422
 
 
-def test_future_phonetics_routes_remain_absent(seeded_client: TestClient) -> None:
-    """P4b wordmap routes exist without prematurely exposing P4c phonetics surfaces."""
+def test_all_p4c_analytics_wordmap_and_phonetics_routes_present(seeded_client: TestClient) -> None:
+    """All P3b through P4c feature endpoints are registered in the OpenAPI schema."""
     schema = seeded_client.get("/openapi.json").json()
     assert "/api/characters" in schema["paths"]
     assert "/api/media/{media_id}/summarize" in schema["paths"]
     assert "/api/faults/summary" in schema["paths"]
     assert "/api/wordmap/{lemma}" in schema["paths"]
-    assert "/api/phonetics/chart" not in schema["paths"]
-    assert seeded_client.get("/api/phonetics/chart").status_code == 404
+    assert "/api/phonetics/chart" in schema["paths"]
+    assert "/api/phonetics/pronounce/{word}" in schema["paths"]
