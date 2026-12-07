@@ -231,6 +231,10 @@ Response fields are `story`, `genre`, `words` (selected typed word objects), `fo
 - `GET /api/faults/drills`: Builds `fix_sentence` and `choose_correct` drills from stored `error_logs` (optional `category`, `mode`, `limit`).
 - `POST /api/faults/drills/{error_id}/answer`: Grades normalized answers (plus optional fast-tier judge for `fix_sentence`) and returns expected correction and explanation.
 
+## Vector-backed Word Map (P4b)
+
+- `GET /api/wordmap/{lemma}`: Accepts optional `depth` (`1` or `2`, default `1`) and `max_nodes` (`2..60`, default `60`). Returns `{center, depth, max_nodes, nodes, edges}` merging WordNet links, stored context/chat co-occurrence, and normalized `float32` vector similarity with live deck status and mastery.
+
 ## Server-rendered pages
 
 These routes are excluded from OpenAPI:

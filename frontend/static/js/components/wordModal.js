@@ -1,6 +1,7 @@
 import { get, post, put } from "../core/api.js";
 import { byId, clear, friendlyError, makeElement } from "../core/dom.js";
 import { isTtsSupported, speakText } from "../core/tts.js";
+import { renderWordGraph } from "./graphView.js";
 import { showToast } from "./toast.js";
 import { buildYouglishUrl, mountYouglishWatch } from "./youglish.js";
 
@@ -10,10 +11,11 @@ let currentSource = "manual";
 let currentSourceRefId = null;
 let activeTab = "definition";
 let watchLoadedForLemma = "";
+let relatedLoadedForLemma = "";
 let imagesState = null;
 let selectedPreviewImageId = null;
 
-const TABS = ["definition", "context", "watch", "image"];
+const TABS = ["definition", "context", "watch", "image", "related"];
 
 function cefrChipClass(level) {
   if (!level) return "chip--accent";
@@ -42,10 +44,15 @@ function resetInsights() {
 
 function resetTabStates() {
   watchLoadedForLemma = "";
+  relatedLoadedForLemma = "";
   imagesState = null;
   selectedPreviewImageId = null;
   byId("word-modal-youglish-mount").hidden = true;
   clear(byId("word-modal-youglish-mount"));
+  clear(byId("word-modal-related-canvas"));
+  clear(byId("word-modal-related-chips"));
+  byId("word-modal-related-error").hidden = true;
+  byId("word-modal-related-loading").hidden = true;
   byId("word-modal-image-preview").hidden = true;
   byId("word-modal-image-preview").src = "";
   byId("word-modal-image-empty").hidden = false;
@@ -82,6 +89,10 @@ function switchTab(tabName) {
   }
   if (activeTab === "image" && !imagesState) {
     loadWordImages();
+  }
+  if (activeTab === "related" && relatedLoadedForLemma !== currentLookup.lemma) {
+    relatedLoadedForLemma = currentLookup.lemma;
+    loadWordRelated();
   }
 }
 
@@ -290,6 +301,47 @@ async function selectWordImage(imageId) {
     renderImagesState(updated, "Selected for this vocabulary card.");
   } catch (error) {
     showToast(friendlyError(error), "error");
+  }
+}
+
+async function loadWordRelated() {
+  if (!currentLookup) return;
+  const lemma = currentLookup.lemma;
+  byId("word-modal-wordmap-link").href = `/wordmap?word=${encodeURIComponent(lemma)}`;
+  byId("word-modal-related-error").hidden = true;
+  byId("word-modal-related-loading").hidden = false;
+  clear(byId("word-modal-related-canvas"));
+  clear(byId("word-modal-related-chips"));
+  try {
+    const data = await get(`/api/wordmap/${encodeURIComponent(lemma)}`, {
+      depth: 1,
+      max_nodes: 20,
+    });
+    renderWordGraph({
+      container: byId("word-modal-related-canvas"),
+      data,
+      compact: true,
+      onSelectNode: (id) => openWordModal(id),
+      onRecenterNode: (id) => openWordModal(id, "", { tab: "related" }),
+    });
+    const chips = byId("word-modal-related-chips");
+    data.nodes
+      .filter((node) => node.id !== data.center)
+      .slice(0, 10)
+      .forEach((node) => {
+        const chipBtn = makeElement("button", {
+          className: `chip${node.in_deck ? " chip--success" : ""}`,
+          text: node.label,
+          attributes: { type: "button" },
+        });
+        chipBtn.addEventListener("click", () => openWordModal(node.id));
+        chips.appendChild(chipBtn);
+      });
+  } catch (error) {
+    byId("word-modal-related-error-text").textContent = friendlyError(error);
+    byId("word-modal-related-error").hidden = false;
+  } finally {
+    byId("word-modal-related-loading").hidden = true;
   }
 }
 

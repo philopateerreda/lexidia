@@ -1,0 +1,61 @@
+{% extends "layouts/base.html" %}
+{% block title %}Word Map · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/wordmap.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/wordmap.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>Word map</h1>
+  <p class="page-subtitle">Explore synonyms, hierarchical links, conversation co-occurrences, and fast vector neighbors around any word.</p>
+</header>
+
+<section class="card wordmap-controls" aria-label="Word map controls">
+  <form class="wordmap-form" id="wordmap-search-form">
+    <div class="wordmap-search-group">
+      <label class="visually-hidden" for="wordmap-query">Center word</label>
+      <input class="input" id="wordmap-query" type="search" maxlength="100" placeholder="Enter a word to explore (e.g. resilient, clarify)…" required>
+      <button class="button" id="wordmap-submit" type="submit">Explore</button>
+    </div>
+    <div class="wordmap-toggles">
+      <div class="wordmap-depth-group" role="group" aria-label="Graph depth">
+        <button class="button button--small button--secondary" id="wordmap-depth-1" type="button" aria-pressed="true">Depth 1</button>
+        <button class="button button--small button--secondary" id="wordmap-depth-2" type="button" aria-pressed="false">Depth 2</button>
+      </div>
+      <select class="input wordmap-limit-select" id="wordmap-limit" aria-label="Maximum nodes">
+        <option value="25">25 nodes</option>
+        <option value="40">40 nodes</option>
+        <option value="60" selected>60 nodes</option>
+      </select>
+    </div>
+  </form>
+
+  <div class="wordmap-legend text-small" aria-label="Graph legend">
+    <span class="wordmap-legend-item"><span class="wordmap-dot wordmap-dot--syn"></span>Synonym (strong)</span>
+    <span class="wordmap-legend-item"><span class="wordmap-dot wordmap-dot--ant"></span>Antonym</span>
+    <span class="wordmap-legend-item"><span class="wordmap-dot wordmap-dot--tax"></span>Hierarchy</span>
+    <span class="wordmap-legend-item"><span class="wordmap-dot wordmap-dot--cooc"></span>Co-occurrence</span>
+    <span class="wordmap-legend-item"><span class="wordmap-dot wordmap-dot--vec"></span>Vector neighbor</span>
+    <span class="text-muted">Click node for card · Double-click to re-center</span>
+  </div>
+</section>
+
+<div class="loading-state" id="wordmap-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Building word map…</span></div>
+<div class="empty-state empty-state--error" id="wordmap-error" hidden>
+  <p class="empty-state__description" id="wordmap-error-text"></p>
+</div>
+<div class="empty-state" id="wordmap-empty">
+  <p class="empty-state__title">Ready to explore</p>
+  <p class="empty-state__description">Type any English word above or pick one from your deck to map semantic and contextual links.</p>
+</div>
+
+<section class="card wordmap-stage" id="wordmap-stage" hidden>
+  <div class="wordmap-stage__head">
+    <h2 id="wordmap-title">word</h2>
+    <span class="chip" id="wordmap-counts">0 nodes</span>
+  </div>
+  <div class="wordmap-canvas" id="wordmap-canvas" aria-label="Interactive word association graph"></div>
+  <div class="wordmap-neighbors-wrap">
+    <h3 class="wordmap-neighbors-title text-small text-muted">Connected words</h3>
+    <div class="chip-list" id="wordmap-neighbors"></div>
+  </div>
+</section>
+{% endblock %}

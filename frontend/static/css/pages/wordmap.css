@@ -1,0 +1,100 @@
+.wordmap-controls {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.wordmap-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.wordmap-search-group {
+  display: flex;
+  flex: 1 1 280px;
+  gap: var(--space-2);
+}
+
+.wordmap-toggles {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.wordmap-depth-group {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.wordmap-depth-group [aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.wordmap-limit-select {
+  min-width: 112px;
+  width: auto;
+}
+
+.wordmap-legend {
+  align-items: center;
+  border-top: var(--border-w) solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.wordmap-legend-item {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--space-1-5);
+}
+
+.wordmap-dot {
+  border-radius: var(--radius-pill);
+  display: inline-block;
+  height: var(--space-2-5);
+  width: var(--space-2-5);
+}
+
+.wordmap-dot--syn { background: var(--color-success); }
+.wordmap-dot--ant { background: var(--color-danger); }
+.wordmap-dot--tax { background: var(--color-accent); }
+.wordmap-dot--cooc { background: var(--color-warning); }
+.wordmap-dot--vec { background: var(--color-text-muted); }
+
+.wordmap-stage {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.wordmap-stage__head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.wordmap-canvas {
+  background: var(--color-surface-2);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-md);
+  height: clamp(340px, 56vh, 560px);
+  width: 100%;
+}
+
+.wordmap-neighbors-wrap {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.wordmap-neighbors-title {
+  font-weight: 700;
+  letter-spacing: var(--letter-wide);
+  text-transform: uppercase;
+}

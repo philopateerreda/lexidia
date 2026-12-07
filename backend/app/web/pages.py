@@ -76,6 +76,12 @@ def faults(request: Request) -> Response:
     return _render(request, "pages/faults.html", "faults")
 
 
+@router.get("/wordmap", include_in_schema=False)
+def wordmap(request: Request) -> Response:
+    """Render the interactive vector-backed lexical association map."""
+    return _render(request, "pages/wordmap.html", "wordmap")
+
+
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)
 def styleguide(request: Request) -> Response:
     """Render the design reference only when its router is enabled in dev mode."""

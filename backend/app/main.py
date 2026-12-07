@@ -19,6 +19,7 @@ from backend.app.api.routes.images import router as images_router
 from backend.app.api.routes.media import router as media_router
 from backend.app.api.routes.review import router as review_router
 from backend.app.api.routes.stories import router as stories_router
+from backend.app.api.routes.wordmap import router as wordmap_router
 from backend.app.api.routes.words import router as words_router
 from backend.app.core.config import PROJECT_ROOT, Settings, get_settings
 from backend.app.core.constants import APP_VERSION
@@ -95,6 +96,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     application.include_router(characters_router)
     application.include_router(images_router)
     application.include_router(faults_router)
+    application.include_router(wordmap_router)
     application.include_router(web_router)
     if active_settings.ENV == "dev":
         application.include_router(styleguide_router)

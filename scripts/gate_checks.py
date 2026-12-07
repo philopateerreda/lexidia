@@ -265,7 +265,10 @@ def _render_marked_bounds(source: str) -> tuple[int, int] | None:
 def check_frontend() -> list[str]:
     """Reject banned frontend constructs, including innerHTML outside renderMarked."""
     failures: list[str] = []
+    vendor_dir = ROOT / "frontend" / "static" / "vendor"
     for path in sorted((ROOT / "frontend").rglob("*")):
+        if vendor_dir in path.parents:
+            continue
         if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
             continue
         source = path.read_text(encoding="utf-8")

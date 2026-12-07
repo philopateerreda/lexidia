@@ -75,6 +75,9 @@ P4A_PATHS = P3C_PATHS | {
     "/api/faults/drills",
     "/api/faults/drills/{error_id}/answer",
 }
+P4B_PATHS = P4A_PATHS | {
+    "/api/wordmap/{lemma}",
+}
 
 
 def _free_port() -> int:
@@ -720,6 +723,50 @@ def _verify_p4a(client: httpx.Client, base_url: str, process: subprocess.Popen[b
     print("P4a silent chat faults, streaks, drills, and future 404s verified")
 
 
+def _verify_p4b_wordmap(client: httpx.Client, base_url: str, lemma: str) -> None:
+    if client.get(f"{base_url}/static/vendor/cytoscape.min.js").status_code != 200:
+        raise AssertionError("Vendored Cytoscape bundle unavailable.")
+    depth1 = client.get(f"{base_url}/api/wordmap/{lemma}", params={"depth": 1, "max_nodes": 20})
+    depth1.raise_for_status()
+    nodes1 = depth1.json()["nodes"]
+    if not nodes1 or len(nodes1) > 20:
+        raise AssertionError("Depth-1 wordmap node bounds violated.")
+    depth2 = client.get(f"{base_url}/api/wordmap/{lemma}", params={"depth": 2})
+    depth2.raise_for_status()
+    if len(depth2.json()["nodes"]) > 60:
+        raise AssertionError("Depth-2 wordmap exceeded max nodes.")
+
+
+def _verify_p4b(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P4B_PATHS:
+        raise AssertionError("P4b OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    for page in ("/media", "/characters", "/faults", "/wordmap"):
+        if client.get(f"{base_url}{page}").status_code != 200:
+            raise AssertionError(f"P4b page {page} failed.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    _verify_p3b_features(client, base_url)
+    _verify_p3c_images(client, base_url, lemma)
+    _verify_p4a_faults(client, base_url)
+    _verify_p4b_wordmap(client, base_url, lemma)
+    for path in ("/dev/styleguide", "/phonetics"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P4b route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P4b vector-backed Word Map, Cytoscape vendor asset, and future 404s verified")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -739,7 +786,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -768,6 +815,7 @@ def _run_smoke(phase: str) -> None:
                         "P3b": _verify_p3b,
                         "P3c": _verify_p3c,
                         "P4a": _verify_p4a,
+                        "P4b": _verify_p4b,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -787,7 +835,7 @@ def main() -> int:
     parser.add_argument(
         "--phase",
         required=True,
-        choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a"),
+        choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c", "P4a", "P4b"),
     )
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)

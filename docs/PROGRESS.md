@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a**.
-- P4a is implemented and verified. It adds silent background chat fault analysis via `FastAPI BackgroundTasks`, `20261207_0008_fault_analytics` (`error_logs`, `error_category_stats`, `milestones`), multiplicative deck mastery penalties, pure streak/milestone rules, error-derived `fix_sentence` and `choose_correct` drills, and the `/faults` analytics dashboard.
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c, P4a, P4b**.
+- P4b is implemented and verified. It adds the fast precomputed `float32` NumPy vector matrix cache (`data/cache/word_vectors.npz`) using a single `matrix @ vec` dot product combined with WordNet relations and chat/context co-occurrence, bounded LRU topology caching (`WORDMAP_MAX_NODES=60`), vendored Cytoscape.js `3.30.2`, `components/graphView.js`, the `/wordmap` explorer page, and Word Modal v4 `"Related"` tab.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,17 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P4b — 2026-12-07
+
+Implemented and verified the complete P4b vertical slice:
+
+- Added `services/wordmap/` combining WordNet synonyms/antonyms/hypernyms/hyponyms, context/chat co-occurrence, and precomputed normalized `float32` `en_core_web_md` vector similarity via `matrix @ vec` cached at `data/cache/word_vectors.npz` and memory, plus an `(lemma, depth, max_nodes)` LRU cache.
+- Exposed `GET /api/wordmap/{lemma}?depth=1|2&max_nodes=` capped at `60` nodes and `GET /wordmap`.
+- Built `scripts/fetch_vendor_assets.py` to vendor pinned Cytoscape.js `3.30.2` into `frontend/static/vendor/cytoscape.min.js`, `components/graphView.js`, `/wordmap` UI, and Word Modal v4 `"Related"` tab (`depth=1`, `max_nodes=20`).
+- Verified with `python scripts/check_gate.py --phase P4b` (**138 passed**), `python scripts/smoke_test.py --phase P4b`, `python scripts/fetch_vendor_assets.py`, and `node --check`.
+
+Full evidence: `docs/reports/P4b.md`.
 
 ### P4a — 2026-12-07
 

@@ -28,6 +28,7 @@
         <button class="tabs__tab" id="word-tab-context" type="button" role="tab" aria-selected="false" aria-controls="word-panel-context" data-tab="context">Context</button>
         <button class="tabs__tab" id="word-tab-watch" type="button" role="tab" aria-selected="false" aria-controls="word-panel-watch" data-tab="watch">Watch</button>
         <button class="tabs__tab" id="word-tab-image" type="button" role="tab" aria-selected="false" aria-controls="word-panel-image" data-tab="image">Image</button>
+        <button class="tabs__tab" id="word-tab-related" type="button" role="tab" aria-selected="false" aria-controls="word-panel-related" data-tab="related">Related</button>
       </div>
 
       <section class="modal__tabpanel" id="word-panel-definition" role="tabpanel" aria-labelledby="word-tab-definition">
@@ -107,6 +108,19 @@
           </div>
         </div>
         <div class="modal__image-thumbs" id="word-modal-image-thumbs" role="list" aria-label="Cached word illustrations" hidden></div>
+      </section>
+
+      <section class="modal__tabpanel" id="word-panel-related" role="tabpanel" aria-labelledby="word-tab-related" hidden>
+        <div class="modal__related-head">
+          <span class="text-small text-muted">Depth-1 lexical map (max 20 nodes)</span>
+          <a class="button button--secondary button--small" id="word-modal-wordmap-link" href="/wordmap">Open full Word Map</a>
+        </div>
+        <div class="loading-state" id="word-modal-related-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Loading related words…</span></div>
+        <div class="empty-state empty-state--error" id="word-modal-related-error" role="alert" hidden>
+          <p class="empty-state__description" id="word-modal-related-error-text"></p>
+        </div>
+        <div class="modal__related-canvas" id="word-modal-related-canvas" aria-label="Compact word association graph"></div>
+        <div class="chip-list" id="word-modal-related-chips"></div>
       </section>
     </div>
   </div>

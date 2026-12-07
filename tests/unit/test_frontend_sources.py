@@ -126,3 +126,13 @@ def test_p4a_faults_dashboard_and_drill_contracts() -> None:
     faults = (JS_ROOT / "pages" / "faults.js").read_text(encoding="utf-8")
     assert "/api/faults/summary" in faults and "/api/faults/drills" in faults
     assert "openWordModal" in faults and "/answer" in faults
+
+
+def test_p4b_wordmap_cytoscape_and_modal_related_contracts() -> None:
+    """P4b graph component uses Cytoscape tap/dbltap and wires WordMap + Modal Related tab."""
+    graph = (JS_ROOT / "components" / "graphView.js").read_text(encoding="utf-8")
+    assert "window.cytoscape" in graph and '"tap"' in graph and '"dbltap"' in graph
+    wordmap = (JS_ROOT / "pages" / "wordmap.js").read_text(encoding="utf-8")
+    assert "/api/wordmap/" in wordmap and "renderWordGraph" in wordmap
+    modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
+    assert "loadWordRelated" in modal and "max_nodes: 20" in modal

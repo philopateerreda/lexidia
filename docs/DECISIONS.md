@@ -115,3 +115,11 @@ Mastery progress bars in Words and Word Modal use native semantic `<progress>` e
 ## D027: Defer media summary column to P3b and enforce streaming upload bounds in routes
 
 `media_sources.summary` is deferred to P3b's migration (`0006`) so P3a contains only P3a columns. `POST /api/media` reads at most `MAX_UPLOAD_MB * 1024 * 1024 + 1` bytes synchronously before validating in `services/media/service.py`, avoiding unbounded memory consumption on oversized uploads.
+
+## D028: Scope static frontend scanning away from vendored third-party UMD bundles
+
+`scripts/fetch_vendor_assets.py` vendors pinned Cytoscape.js UMD into `frontend/static/vendor/cytoscape.min.js` for offline Word Map rendering. `scripts/gate_checks.py` excludes only `frontend/static/vendor/` from first-party string pattern scans while continuing to enforce strict `innerHTML`, `console.log`, and `onclick` boundaries on all first-party HTML, CSS, and JS modules.
+
+## D029: Overlay live deck mastery atop LRU-cached Word Map graph topologies
+
+`services/wordmap/service.py` caches static `(data_dir, user_id, lemma, depth, max_nodes)` graph topology in a bounded `OrderedDict` LRU while hydrating `in_deck`, `status`, and `mastery` from SQLite per request so saved cards or ratings appear immediately without recomputing `word_vectors.npz` dot products.
