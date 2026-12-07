@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p3a_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the P3a endpoints exist without exposing P3b+ characters/images/faults routes."""
+def test_p3b_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the P3b endpoints exist without exposing P3c+ image/fault/wordmap routes."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -45,6 +45,7 @@ def test_p3a_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/chat/sessions/{session_id}",
         "/api/chat/sessions/{session_id}/messages",
         "/api/chat/sessions/{session_id}/suggestions",
+        "/api/chat/sessions/{session_id}/character",
         "/api/stories",
         "/api/calibration/status",
         "/api/calibration/sessions",
@@ -52,8 +53,11 @@ def test_p3a_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/media",
         "/api/media/{media_id}",
         "/api/media/{media_id}/add-words",
+        "/api/media/{media_id}/summarize",
+        "/api/characters",
+        "/api/characters/{character_id}",
     }
     assert client.get("/docs").status_code == 200
-    missing = client.get("/api/characters")
+    missing = client.get("/api/faults/summary")
     assert missing.status_code == 404
     assert missing.json() == {"error": {"code": "http_error", "message": "Not Found"}}

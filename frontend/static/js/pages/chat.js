@@ -7,6 +7,8 @@ import { showToast } from "../components/toast.js";
 let activeId = null;
 let sending = false;
 let suggestionsDismissed = false;
+let activeVoice = { voiceURI: "", lang: "en", rate: null };
+let characterMap = new Map();
 
 function sessionStates(visible) {
   ["loading", "empty", "error"].forEach((name) => {
@@ -111,7 +113,7 @@ function messageElement(message) {
       attributes: { type: "button", "aria-label": "Listen to assistant reply" },
     });
     speak.appendChild(speakerSvg());
-    speak.addEventListener("click", () => speakText(message.content));
+    speak.addEventListener("click", () => speakText(message.content, activeVoice));
     head.appendChild(speak);
     bubble.appendChild(head);
   } else {
@@ -236,11 +238,32 @@ async function loadTargetPicker() {
   }
 }
 
+function applySessionContext(payload) {
+  const select = byId("chat-character-select");
+  select.value = payload.character_id ? String(payload.character_id) : "";
+  const mediaBadge = byId("chat-media-badge");
+  mediaBadge.hidden = !payload.media_title;
+  mediaBadge.textContent = payload.media_title ? `Media: ${payload.media_title}` : "";
+  const char = payload.character_id ? characterMap.get(payload.character_id) : null;
+  activeVoice = char
+    ? {
+        voiceURI: char.profile.voice_uri || "",
+        lang: char.profile.voice_lang || "en",
+        rate: char.profile.voice_rate || null,
+      }
+    : {
+        voiceURI: payload.character_voice_uri || "",
+        lang: payload.character_voice_lang || "en",
+        rate: payload.character_voice_rate || null,
+      };
+}
+
 function renderThread(payload) {
   const thread = byId("chat-thread");
   clear(thread);
   payload.messages.forEach((message) => thread.appendChild(messageElement(message)));
   byId("chat-title").textContent = payload.title;
+  applySessionContext(payload);
   updateMessageCount(payload.messages.length);
   threadStates(payload.messages.length ? "none" : "empty");
   scrollThreadToBottom();
@@ -269,6 +292,7 @@ function startNewChat() {
   activeId = null;
   suggestionsDismissed = false;
   byId("chat-suggestions").hidden = true;
+  byId("chat-media-badge").hidden = true;
   clear(byId("chat-thread"));
   byId("chat-title").textContent = "New conversation";
   updateMessageCount(0);
@@ -292,9 +316,14 @@ function setSending(value) {
 
 async function ensureSession() {
   if (activeId !== null) return activeId;
-  const created = await post("/api/chat/sessions", { mode: "free" });
+  const charValue = byId("chat-character-select").value;
+  const created = await post("/api/chat/sessions", {
+    mode: "free",
+    character_id: charValue ? Number(charValue) : null,
+  });
   activeId = created.id;
   byId("chat-title").textContent = created.title;
+  applySessionContext(created);
   return activeId;
 }
 
@@ -322,7 +351,7 @@ async function sendMessage() {
       document.dispatchEvent(new CustomEvent("lexidia:review-changed"));
     }
     if (getTtsSettings().autoPlay) {
-      speakText(payload.assistant_message.content);
+      speakText(payload.assistant_message.content, activeVoice);
     }
     fetchSuggestions(sessionId);
     await loadSessions(false);
@@ -350,8 +379,36 @@ function syncTtsControls() {
   rateSelect.value = String(settings.rate);
 }
 
+async function loadCharacterChoices() {
+  const select = byId("chat-character-select");
+  try {
+    const payload = await get("/api/characters");
+    characterMap = new Map(payload.items.map((item) => [item.id, item]));
+    clear(select);
+    select.appendChild(makeElement("option", { text: "Default tutor", attributes: { value: "" } }));
+    payload.items.forEach((char) => {
+      select.appendChild(makeElement("option", { text: char.name, attributes: { value: char.id } }));
+    });
+  } catch (error) {
+    // Keep default tutor option if characters are unavailable.
+  }
+}
+
 function initializeChat() {
   syncTtsControls();
+  byId("chat-character-select").addEventListener("change", async (event) => {
+    const charId = event.target.value ? Number(event.target.value) : null;
+    if (activeId !== null) {
+      try {
+        const updated = await put(`/api/chat/sessions/${activeId}/character`, { character_id: charId });
+        applySessionContext(updated);
+      } catch (error) {
+        showToast(friendlyError(error), "error");
+      }
+    } else {
+      applySessionContext({ character_id: charId });
+    }
+  });
   byId("chat-autoplay").addEventListener("click", () => {
     const next = saveTtsSettings({ autoPlay: !getTtsSettings().autoPlay });
     syncTtsControls();
@@ -402,7 +459,15 @@ function initializeChat() {
       input.focus();
     });
   });
-  loadSessions(true);
+  loadCharacterChoices().then(async () => {
+    const requested = new URLSearchParams(window.location.search).get("session_id");
+    if (requested) {
+      await loadSessions(false);
+      await loadSession(Number(requested));
+    } else {
+      await loadSessions(true);
+    }
+  });
 }
 
 initializeChat();

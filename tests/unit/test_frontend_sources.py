@@ -98,3 +98,14 @@ def test_p3a_media_importer_contracts() -> None:
     assert "/add-words" in media
     assert "index < 25" in media
     assert "renderMarked(contextEl" in media
+
+
+def test_p3b_characters_and_media_chat_contracts() -> None:
+    """P3b wires character voices, media summarize, and character-aware chat TTS."""
+    chars = (JS_ROOT / "pages" / "characters.js").read_text(encoding="utf-8")
+    assert "listVoices()" in chars and "voiceschanged" in chars
+    assert "/api/characters" in chars and "char-voice-preview" in chars
+    media = (JS_ROOT / "pages" / "media.js").read_text(encoding="utf-8")
+    assert "/summarize" in media and "media-chat-btn" in media
+    chat = (JS_ROOT / "pages" / "chat.js").read_text(encoding="utf-8")
+    assert "chat-character-select" in chat and "activeVoice" in chat

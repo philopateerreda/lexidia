@@ -1,5 +1,14 @@
 # API
 
+## P3b additions
+
+- `POST /api/media/{media_id}/summarize`: condenses transcript evenly within `MEDIA_SUMMARY_WORD_BUDGET` and saves smart-tier `{synopsis, themes, tone, key_characters}`.
+- `GET /api/characters`: lists seeded built-in and custom learner characters.
+- `POST /api/characters`, `PUT /api/characters/{character_id}`, `DELETE /api/characters/{character_id}`: custom persona CRUD (`409` on built-ins).
+- `POST /api/chat/sessions`: now accepts `mode: "free" | "media"`, `character_id`, and `media_source_id`.
+- `PUT /api/chat/sessions/{session_id}/character`: updates session character persona.
+- Page route `GET /characters`: renders the Characters studio and voice picker.
+
 ## P3a additions
 
 - `POST /api/media`: multipart upload (`.srt` or `.txt` within `MAX_UPLOAD_MB`), stores under UUID path, extracts top 30 Krashen *i+1* words.

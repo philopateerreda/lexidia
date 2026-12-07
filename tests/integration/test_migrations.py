@@ -132,11 +132,11 @@ def test_p2a_migration_adds_user_calibration_fields(tmp_path: Path) -> None:
 
 
 def test_p3a_migration_creates_media_tables(tmp_path: Path) -> None:
-    """Head 0005 adds media_sources and media_words without later character/image/fault tables."""
+    """Revision 0005 adds media tables without later character/image/fault tables."""
     path = tmp_path / "p3a.db"
     url = f"sqlite:///{path.as_posix()}"
-    upgrade(url)
-    upgrade(url)
+    upgrade(url, "20261207_0005")
+    upgrade(url, "20261207_0005")
     connection = sqlite3.connect(path)
     try:
         tables = {
@@ -151,3 +151,27 @@ def test_p3a_migration_creates_media_tables(tmp_path: Path) -> None:
     assert "summary" not in media_columns
     assert not {"characters", "word_images", "error_logs"} & tables
     assert version == ("20261207_0005",)
+
+
+def test_p3b_migration_adds_characters_summary_and_chat_links(tmp_path: Path) -> None:
+    """Head 0006 adds characters, media summary, and chat foreign keys without P3c+ tables."""
+    path = tmp_path / "p3b.db"
+    url = f"sqlite:///{path.as_posix()}"
+    upgrade(url)
+    upgrade(url)
+    connection = sqlite3.connect(path)
+    try:
+        tables = {
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        media_columns = {row[1] for row in connection.execute("PRAGMA table_info(media_sources)")}
+        session_columns = {row[1] for row in connection.execute("PRAGMA table_info(chat_sessions)")}
+        version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+    finally:
+        connection.close()
+    assert "characters" in tables
+    assert "summary" in media_columns
+    assert {"character_id", "media_source_id"} <= session_columns
+    assert not {"word_images", "error_logs", "milestones"} & tables
+    assert version == ("20261207_0006",)

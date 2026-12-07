@@ -1,4 +1,4 @@
-"""Create, list, inspect, and atomically extend local-user chat sessions."""
+"""Create, list, inspect, update character, and atomically extend chat sessions."""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,13 +8,17 @@ from backend.app.core.database import write_transaction
 from backend.app.core.errors import NotFoundError, ValidationFailed
 from backend.app.llm.service import LLMService
 from backend.app.models.chat import ChatMessage, ChatSession
-from backend.app.models.user import utc_now
+from backend.app.models.media import MediaSource
+from backend.app.models.user import User, utc_now
+from backend.app.models.word import UserWord
 from backend.app.schemas.chat import (
     ChatMessageExchange,
     ChatSessionCreate,
     ChatSessionDetail,
     ChatSessionListResponse,
+    ChatSessionSummary,
 )
+from backend.app.services.characters.service import get_accessible_character
 from backend.app.services.chat.prompt_builder import build_chat_messages
 from backend.app.services.chat.serializers import message_response, session_summary
 from backend.app.services.vocab.tracking import apply_chat_usage_tracking
@@ -32,14 +36,35 @@ def _owned_session(session: Session, session_id: int, user_id: int) -> ChatSessi
 def create_chat_session(
     session: Session, payload: ChatSessionCreate, user_id: int = DEFAULT_USER_ID
 ) -> ChatSessionDetail:
-    """Create one empty free-chat session for the default local learner."""
-    title = (payload.title or "").strip() or "New conversation"
+    """Create one free or media-grounded chat session for the local learner."""
+    character = (
+        get_accessible_character(session, payload.character_id, user_id)
+        if payload.character_id is not None
+        else None
+    )
+    media: MediaSource | None = None
+    if payload.media_source_id is not None:
+        media = session.scalar(
+            select(MediaSource).where(
+                MediaSource.id == payload.media_source_id, MediaSource.user_id == user_id
+            )
+        )
+        if media is None:
+            raise NotFoundError("The linked media source does not exist.")
+    default_title = f"About: {media.title}" if media is not None else "New conversation"
+    title = (payload.title or "").strip() or default_title
     with write_transaction(session):
-        chat_session = ChatSession(user_id=user_id, title=title, mode=payload.mode)
+        chat_session = ChatSession(
+            user_id=user_id,
+            title=title[:200],
+            mode=payload.mode,
+            character_id=character.id if character else None,
+            media_source_id=media.id if media else None,
+        )
         session.add(chat_session)
         session.flush()
-        response = ChatSessionDetail(**session_summary(chat_session).model_dump(), messages=[])
-    return response
+        session.refresh(chat_session)
+        return ChatSessionDetail(**session_summary(chat_session).model_dump(), messages=[])
 
 
 def list_chat_sessions(session: Session, user_id: int = DEFAULT_USER_ID) -> ChatSessionListResponse:
@@ -63,11 +88,35 @@ def get_chat_session(
     )
 
 
+def set_chat_character(
+    session: Session, session_id: int, character_id: int | None, user_id: int = DEFAULT_USER_ID
+) -> ChatSessionSummary:
+    """Switch the active persona attached to an owned conversation."""
+    if character_id is not None:
+        get_accessible_character(session, character_id, user_id)
+    with write_transaction(session):
+        chat_session = _owned_session(session, session_id, user_id)
+        chat_session.character_id = character_id
+        session.flush()
+        session.refresh(chat_session)
+        return session_summary(chat_session)
+
+
 def _validated_content(content: str) -> str:
     cleaned = content.strip()
     if not cleaned:
         raise ValidationFailed("A chat message must contain visible text.")
     return cleaned
+
+
+def _active_target_words(session: Session, user_id: int, limit: int = 10) -> list[str]:
+    rows = session.scalars(
+        select(UserWord.lemma)
+        .where(UserWord.user_id == user_id, UserWord.status == "learning")
+        .order_by(UserWord.is_target.desc(), UserWord.mastery_weight.asc(), UserWord.id.asc())
+        .limit(limit)
+    )
+    return list(rows)
 
 
 def _persist_exchange(
@@ -127,11 +176,20 @@ def send_chat_message(
     llm_service: LLMService,
     user_id: int = DEFAULT_USER_ID,
 ) -> ChatMessageExchange:
-    """Generate one reply, then persist user and assistant messages atomically."""
+    """Generate one context-rich reply, then persist user and assistant messages atomically."""
     cleaned = _validated_content(content)
     chat_session = _owned_session(session, session_id, user_id)
     history = list(chat_session.messages)
-    messages = build_chat_messages(history, cleaned, llm_service.renderer)
+    user = session.get(User, user_id)
+    messages = build_chat_messages(
+        history,
+        cleaned,
+        llm_service.renderer,
+        character=chat_session.character,
+        user_cefr=user.cefr_estimate if user else None,
+        target_words=_active_target_words(session, user_id),
+        media_source=chat_session.media_source,
+    )
     reply = llm_service.complete_text("chat_reply", messages=messages)
     session.rollback()
     return _persist_exchange(session, session_id, user_id, cleaned, reply, not history, llm_service)

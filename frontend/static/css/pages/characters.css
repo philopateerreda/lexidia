@@ -1,0 +1,71 @@
+.characters-layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.characters-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.character-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.character-card__head {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.character-card__role {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.character-card__greeting {
+  border-left: var(--space-1) solid var(--color-accent-soft);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  padding-left: var(--space-3);
+}
+
+.character-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.characters-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.characters-form__grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.characters-form__full {
+  grid-column: 1 / -1;
+}
+
+.characters-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .characters-form__grid {
+    grid-template-columns: 1fr;
+  }
+}

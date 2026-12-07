@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a**.
-- P3a is implemented and verified. It adds `.srt`/`.txt` cleaning and decoding, Krashen *i+1* CEFR/Zipf vocabulary scoring, `media_sources` and `media_words` (`20261207_0005`), secure UUID uploads, and the `/media` Import UI.
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b**.
+- P3b is implemented and verified. It adds smart-tier condensed media summaries, seeded built-in and custom chat characters (`20261207_0006`), extended persona/CEFR/media prompt building, the Characters UI with browser voice preview, and media-grounded chat.
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,17 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P3b — 2026-12-07
+
+Implemented and verified the complete P3b vertical slice:
+
+- Added `20261207_0006_characters_media_summary` (`characters`, `media_sources.summary`, `chat_sessions.character_id`, `chat_sessions.media_source_id`), idempotent built-in seeding (`data/seeds/characters.json`), and custom character CRUD protecting built-ins.
+- Added `POST /api/media/{id}/summarize` (`services/media/summary.py`, `media_summary.j2`) and extended `services/chat/prompt_builder.py` to compose base rules, character persona, user CEFR, targets, and media context.
+- Added `/characters` page with `speechSynthesis.getVoices()` voice picker/preview, Import page "Summarize"/"Chat about this", and Chat character selector + character TTS voice playback.
+- Verified with `python scripts/check_gate.py --phase P3b` (**119 passed**), `python scripts/smoke_test.py --phase P3b`, `python scripts/migrate.py`, and `node --check`.
+
+Full evidence: `docs/reports/P3b.md`.
 
 ### P3a — 2026-12-07
 

@@ -62,6 +62,25 @@ def _variables() -> dict[str, object]:
         "compare_with": "tough",
         "pos": "adjective",
         "example_sentence": "She stayed resilient during the storm.",
+        "title": "Storm Harbor",
+        "kind": "film",
+        "excerpt": "We need to recalibrate the instruments before the storm arrives.",
+        "character": {
+            "name": "Maya",
+            "role": "Tutor",
+            "personality": "Warm",
+            "speaking_style": "Clear",
+            "correction_style": "gentle",
+        },
+        "user_cefr": "B1",
+        "target_words": ["resilient"],
+        "media_context": {
+            "title": "Storm Harbor",
+            "kind": "film",
+            "synopsis": "A storm tests a crew.",
+            "themes": ["teamwork"],
+            "words": ["recalibrate"],
+        },
     }
 
 
@@ -77,6 +96,7 @@ def test_every_prompt_template_renders_with_sample_inputs() -> None:
         "suggest_words",
         "word_contrast",
         "word_scene",
+        "media_summary",
     }
     renderer = PromptRenderer()
     for path in paths:

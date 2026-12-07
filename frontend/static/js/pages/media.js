@@ -68,6 +68,23 @@ async function loadHistory() {
   }
 }
 
+function renderSummary(summary) {
+  const card = byId("media-summary-card");
+  if (!summary) {
+    card.hidden = true;
+    return;
+  }
+  byId("media-summary-tone").textContent = summary.tone;
+  byId("media-summary-synopsis").textContent = summary.synopsis;
+  const themes = byId("media-summary-themes");
+  clear(themes);
+  summary.themes.forEach((theme) => themes.appendChild(makeElement("span", { className: "chip", text: theme })));
+  byId("media-summary-characters").textContent = summary.key_characters?.length
+    ? `Key characters: ${summary.key_characters.join(", ")}`
+    : "";
+  card.hidden = false;
+}
+
 function renderWords(media) {
   activeMedia = media;
   byId("media-preview-empty").hidden = true;
@@ -75,6 +92,7 @@ function renderWords(media) {
   byId("media-preview-title").textContent = media.title;
   byId("media-preview-meta").textContent =
     `${media.kind} · ${media.original_filename} · ${media.encoding} · ${media.word_count} words`;
+  renderSummary(media.summary);
 
   const tbody = byId("media-words-body");
   clear(tbody);
@@ -231,6 +249,38 @@ function initializeMedia() {
   });
   byId("media-upload-form").addEventListener("submit", uploadMedia);
   byId("media-add-words").addEventListener("click", addSelectedWords);
+  byId("media-summarize-btn").addEventListener("click", async () => {
+    if (!activeMedia) return;
+    const btn = byId("media-summarize-btn");
+    btn.disabled = true;
+    btn.textContent = "Summarizing…";
+    try {
+      const updated = await post(`/api/media/${activeMedia.id}/summarize`, {});
+      renderWords(updated);
+      showToast("Summary generated and saved.");
+    } catch (error) {
+      showToast(friendlyError(error), "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Summarize";
+    }
+  });
+  byId("media-chat-btn").addEventListener("click", async () => {
+    if (!activeMedia) return;
+    const btn = byId("media-chat-btn");
+    btn.disabled = true;
+    try {
+      const session = await post("/api/chat/sessions", {
+        mode: "media",
+        media_source_id: activeMedia.id,
+        title: `About: ${activeMedia.title}`,
+      });
+      window.location.assign(`/chat?session_id=${session.id}`);
+    } catch (error) {
+      btn.disabled = false;
+      showToast(friendlyError(error), "error");
+    }
+  });
   byId("media-list-retry").addEventListener("click", loadHistory);
   byId("media-select-top25").addEventListener("click", () => {
     byId("media-words-body").querySelectorAll("input:not(:disabled)").forEach((box, idx) => {

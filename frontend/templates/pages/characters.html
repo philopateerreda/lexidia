@@ -1,0 +1,79 @@
+{% extends "layouts/base.html" %}
+{% block title %}Characters · Lexidia{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/pages/characters.css?v={{ app_version }}">{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/characters.js?v={{ app_version }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="page-heading__copy">
+    <h1>Chat characters</h1>
+    <p class="page-heading__description">Choose a built-in persona or build your own conversation partner with custom style and browser speech voice.</p>
+  </div>
+</header>
+
+<div class="characters-layout">
+  <section aria-label="Available characters">
+    <div class="loading-state card" id="characters-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Loading characters…</span></div>
+    <div class="card empty-state empty-state--error" id="characters-error" role="alert" hidden>
+      <p class="empty-state__description" id="characters-error-text"></p>
+      <button class="button button--secondary" id="characters-retry" type="button">Try again</button>
+    </div>
+    <div class="characters-grid" id="characters-grid"></div>
+  </section>
+
+  <form class="card characters-form" id="character-form">
+    <div class="card__header">
+      <h2 class="card__title" id="character-form-title">Create custom character</h2>
+      <button class="button button--ghost button--small" id="character-form-cancel" type="button" hidden>Cancel edit</button>
+    </div>
+    <div class="characters-form__grid">
+      <div>
+        <label class="input__label" for="char-name">Name</label>
+        <input class="input" id="char-name" maxlength="100" placeholder="e.g. Sam · Debate Partner" required>
+      </div>
+      <div>
+        <label class="input__label" for="char-correction">Correction style</label>
+        <select class="input__select" id="char-correction">
+          <option value="gentle">Gentle</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="direct">Direct</option>
+        </select>
+      </div>
+      <div class="characters-form__full">
+        <label class="input__label" for="char-role">Role</label>
+        <input class="input" id="char-role" maxlength="120" placeholder="e.g. Sharp debate partner for B2 learners" required>
+      </div>
+      <div class="characters-form__full">
+        <label class="input__label" for="char-personality">Personality</label>
+        <textarea class="input input__textarea" id="char-personality" maxlength="400" rows="2" placeholder="Describe temperament and teaching tone…" required></textarea>
+      </div>
+      <div class="characters-form__full">
+        <label class="input__label" for="char-style">Speaking style</label>
+        <input class="input" id="char-style" maxlength="300" placeholder="e.g. Concise questions, natural idioms" required>
+      </div>
+      <div class="characters-form__full">
+        <label class="input__label" for="char-greeting">Sample greeting</label>
+        <input class="input" id="char-greeting" maxlength="300" placeholder="Used as voice preview line too" required>
+      </div>
+      <div>
+        <label class="input__label" for="char-voice">Browser voice</label>
+        <select class="input__select" id="char-voice">
+          <option value="">System English fallback</option>
+        </select>
+      </div>
+      <div>
+        <label class="input__label" for="char-rate">Speech rate</label>
+        <select class="input__select" id="char-rate">
+          <option value="0.85">0.85x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.15">1.15x</option>
+        </select>
+      </div>
+    </div>
+    <p class="text-small text-muted" id="char-voice-note">Browser voices depend on your OS/browser (`speechSynthesis.getVoices()`). If a saved voice is unavailable on another device, Lexidia falls back to the character’s English language tag.</p>
+    <div class="characters-form__actions">
+      <button class="button button--secondary" id="char-voice-preview" type="button">Preview voice</button>
+      <button class="button" id="character-form-submit" type="submit">Save character</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

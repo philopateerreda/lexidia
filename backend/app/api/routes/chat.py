@@ -7,9 +7,11 @@ from backend.app.core.deps import CurrentUserDep, SessionDep
 from backend.app.schemas.chat import (
     ChatMessageCreate,
     ChatMessageExchange,
+    ChatSessionCharacterUpdate,
     ChatSessionCreate,
     ChatSessionDetail,
     ChatSessionListResponse,
+    ChatSessionSummary,
     SuggestionResponse,
 )
 from backend.app.services.chat.service import (
@@ -17,6 +19,7 @@ from backend.app.services.chat.service import (
     get_chat_session,
     list_chat_sessions,
     send_chat_message,
+    set_chat_character,
 )
 from backend.app.services.chat.suggestions import get_chat_suggestions
 
@@ -63,3 +66,14 @@ def suggestions(
 ) -> SuggestionResponse:
     """Return 3-5 candidate vocabulary suggestions for the next reply."""
     return get_chat_suggestions(session, session_id, request.app.state.llm_service, user.id)
+
+
+@router.put("/{session_id}/character", response_model=ChatSessionSummary)
+def change_character(
+    session: SessionDep,
+    user: CurrentUserDep,
+    session_id: int,
+    payload: ChatSessionCharacterUpdate,
+) -> ChatSessionSummary:
+    """Attach or clear a character persona on an owned conversation."""
+    return set_chat_character(session, session_id, payload.character_id, user.id)

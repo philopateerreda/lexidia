@@ -110,6 +110,19 @@
   gap: var(--space-2);
 }
 
+.chat-workspace__title-group {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.chat-character-select {
+  min-height: var(--space-6);
+  width: auto;
+}
+
 .chat-target-picker {
   background: var(--color-surface-2);
   border-bottom: var(--border-w) solid var(--color-border);

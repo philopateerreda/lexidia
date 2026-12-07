@@ -64,6 +64,12 @@ def media(request: Request) -> Response:
     return _render(request, "pages/media.html", "media")
 
 
+@router.get("/characters", include_in_schema=False)
+def characters(request: Request) -> Response:
+    """Render built-in and custom chat character personas."""
+    return _render(request, "pages/characters.html", "characters")
+
+
 @styleguide_router.get("/dev/styleguide", include_in_schema=False)
 def styleguide(request: Request) -> Response:
     """Render the design reference only when its router is enabled in dev mode."""

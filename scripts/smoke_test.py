@@ -59,6 +59,12 @@ P3A_PATHS = P2B_PATHS | {
     "/api/media/{media_id}",
     "/api/media/{media_id}/add-words",
 }
+P3B_PATHS = P3A_PATHS | {
+    "/api/media/{media_id}/summarize",
+    "/api/characters",
+    "/api/characters/{character_id}",
+    "/api/chat/sessions/{session_id}/character",
+}
 
 
 def _free_port() -> int:
@@ -510,6 +516,78 @@ def _verify_p3a_media(client: httpx.Client, base_url: str) -> None:
         raise AssertionError("P3a media delete failed.")
 
 
+def _verify_p3b(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P3B_PATHS:
+        raise AssertionError("P3b OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    for page in ("/media", "/characters"):
+        if client.get(f"{base_url}{page}").status_code != 200:
+            raise AssertionError(f"P3b page {page} failed.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    _verify_p3b_features(client, base_url)
+    for path in ("/dev/styleguide", "/faults", "/wordmap", "/phonetics"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P3b route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P3b media summary, characters CRUD, media chat, and future 404s verified")
+
+
+def _verify_p3b_features(client: httpx.Client, base_url: str) -> None:
+    chars = client.get(f"{base_url}/api/characters")
+    chars.raise_for_status()
+    builtins = chars.json()["items"]
+    if (
+        len(builtins) != 3
+        or client.delete(f"{base_url}/api/characters/{builtins[0]['id']}").status_code != 409
+    ):
+        raise AssertionError("Built-in character seeding/protection failed.")
+    custom = client.post(
+        f"{base_url}/api/characters",
+        json={
+            "name": "Smoke Coach",
+            "profile": {
+                "role": "Coach",
+                "personality": "Direct",
+                "speaking_style": "Clear",
+                "correction_style": "direct",
+                "sample_greeting": "Hello",
+            },
+        },
+    )
+    if custom.status_code != 201:
+        raise AssertionError(f"Custom character creation failed: {custom.text}")
+    char_id = custom.json()["id"]
+    srt = b"1\n00:00:01,000 --> 00:00:03,000\nRemarkable resilience shapes quiet mornings.\n"
+    media = client.post(
+        f"{base_url}/api/media",
+        files={"file": ("smoke3b.srt", srt, "text/plain")},
+        data={"title": "Harbor Film", "kind": "film"},
+    ).json()
+    summarized = client.post(f"{base_url}/api/media/{media['id']}/summarize")
+    summarized.raise_for_status()
+    if not summarized.json().get("summary"):
+        raise AssertionError("Media summary was not saved.")
+    chat = client.post(
+        f"{base_url}/api/chat/sessions",
+        json={"mode": "media", "character_id": char_id, "media_source_id": media["id"]},
+    )
+    if chat.status_code != 201 or chat.json()["media_source_id"] != media["id"]:
+        raise AssertionError("Media chat creation failed.")
+    client.delete(f"{base_url}/api/characters/{char_id}").raise_for_status()
+    client.delete(f"{base_url}/api/media/{media['id']}").raise_for_status()
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -529,7 +607,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -555,6 +633,7 @@ def _run_smoke(phase: str) -> None:
                         "P2a": _verify_p2a,
                         "P2b": _verify_p2b,
                         "P3a": _verify_p3a,
+                        "P3b": _verify_p3b,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -571,7 +650,9 @@ def _run_smoke(phase: str) -> None:
 def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a"))
+    parser.add_argument(
+        "--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b")
+    )
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
     print(f"Smoke {arguments.phase}: PASS")

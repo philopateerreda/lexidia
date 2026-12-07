@@ -114,6 +114,22 @@ def _scene(prompt: str) -> str:
     )
 
 
+def _media_summary(prompt: str) -> str:
+    title = _extract_field(prompt, "Title", "Imported Story")
+    kind = _extract_field(prompt, "Kind", "film")
+    return json.dumps(
+        {
+            "synopsis": (
+                f"'{title}' ({kind}) follows characters confronting pressure, cooperation, "
+                "and turning points across key dialogue scenes."
+            ),
+            "themes": ["resilience", "communication", "decision-making"],
+            "tone": "reflective and dramatic",
+            "key_characters": ["Main Speaker", "Companion"],
+        }
+    )
+
+
 class MockLLMProvider(LLMProvider):
     """Return repeatable task-aware text or JSON without reading credentials or network."""
 
@@ -141,6 +157,8 @@ class MockLLMProvider(LLMProvider):
             return _contrast(prompt)
         if task == "word_scene":
             return _scene(prompt)
+        if task == "media_summary":
+            return _media_summary(prompt)
         if task == "chat_reply":
             latest = next(
                 (item["content"] for item in reversed(messages) if item["role"] == "user"),

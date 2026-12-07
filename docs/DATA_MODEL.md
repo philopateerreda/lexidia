@@ -1,5 +1,9 @@
 # Data model
 
+## P3b scope
+
+Migration head is `20261207_0006`. Added `characters` (`user_id` nullable for built-ins, `slug`, `name`, `is_builtin`, `profile` JSON), `media_sources.summary` JSON, and `chat_sessions.character_id` / `media_source_id` (`ON DELETE SET NULL`).
+
 ## P3a scope
 
 Migration head is `20261207_0005`. Added `media_sources` (`title`, `kind`, `original_filename`, `stored_filename`, `encoding`, `cleaned_text`, `word_count`) and `media_words` (`lemma`, `pos`, `count_in_media`, `zipf_score`, `cefr_level`, `score`, `context_sentence`, `definition`, `rank`).

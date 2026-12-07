@@ -24,7 +24,15 @@ class ChatSession(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     mode: Mapped[str] = mapped_column(String(16), default="free", nullable=False)
+    character_id: Mapped[int | None] = mapped_column(
+        ForeignKey("characters.id", ondelete="SET NULL")
+    )
+    media_source_id: Mapped[int | None] = mapped_column(
+        ForeignKey("media_sources.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
+    character: Mapped["Character | None"] = relationship(lazy="joined")
+    media_source: Mapped["MediaSource | None"] = relationship(lazy="joined")
     messages: Mapped[list["ChatMessage"]] = relationship(
         back_populates="session",
         cascade="all, delete-orphan",
@@ -51,3 +59,7 @@ class ChatMessage(Base):
     meta: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
     session: Mapped[ChatSession] = relationship(back_populates="messages")
+
+
+from backend.app.models.character import Character  # noqa: E402,I001
+from backend.app.models.media import MediaSource  # noqa: E402,I001

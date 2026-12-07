@@ -23,6 +23,7 @@ from backend.app.schemas.media import (
     MediaListResponse,
     MediaSourceDetail,
     MediaSourceSummary,
+    MediaSummary,
     MediaWordResponse,
 )
 from backend.app.services.flashcards.scheduler import new_card
@@ -47,6 +48,7 @@ def _summary(media: MediaSource) -> MediaSourceSummary:
         encoding=media.encoding,
         word_count=media.word_count,
         extracted_words_count=len(media.words),
+        summary=MediaSummary.model_validate(media.summary) if media.summary else None,
         created_at=media.created_at,
     )
 

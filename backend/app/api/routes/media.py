@@ -19,6 +19,7 @@ from backend.app.services.media.service import (
     import_media_upload,
     list_media_sources,
 )
+from backend.app.services.media.summary import summarize_media_source
 
 router = APIRouter(prefix="/api/media", tags=["media"])
 
@@ -69,6 +70,23 @@ def add_words(
 ) -> MediaAddWordsResponse:
     """Add chosen extracted media words to the learner's vocabulary spine."""
     return add_media_words(session, media_id, payload, user.id)
+
+
+@router.post("/{media_id}/summarize", response_model=MediaSourceDetail)
+def summarize(
+    session: SessionDep,
+    user: CurrentUserDep,
+    request: Request,
+    media_id: int,
+) -> MediaSourceDetail:
+    """Generate and persist a condensed smart-tier synopsis and theme summary."""
+    return summarize_media_source(
+        session,
+        media_id,
+        request.app.state.llm_service,
+        request.app.state.settings.MEDIA_SUMMARY_WORD_BUDGET,
+        user.id,
+    )
 
 
 @router.delete("/{media_id}", status_code=http_status.HTTP_204_NO_CONTENT)

@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from backend.app.core.config import get_settings
 from backend.app.models.base import Base
+from backend.app.models.character import Character
 from backend.app.models.chat import ChatMessage, ChatSession
 from backend.app.models.dictionary import DictionaryEntry
 from backend.app.models.media import MediaSource, MediaWord
@@ -18,6 +19,7 @@ _MODELS = (
     DictionaryEntry,
     UserWord,
     ReviewLog,
+    Character,
     ChatSession,
     ChatMessage,
     MediaSource,

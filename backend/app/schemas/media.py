@@ -22,6 +22,15 @@ class MediaWordResponse(BaseModel):
     in_deck: bool = False
 
 
+class MediaSummary(BaseModel):
+    """Structured smart-tier summary persisted on an imported media source."""
+
+    synopsis: str
+    themes: list[str]
+    tone: str
+    key_characters: list[str]
+
+
 class MediaSourceSummary(BaseModel):
     """Summarize one stored media import for the previous-imports list."""
 
@@ -32,6 +41,7 @@ class MediaSourceSummary(BaseModel):
     encoding: str
     word_count: int
     extracted_words_count: int
+    summary: MediaSummary | None = None
     created_at: datetime
 
 

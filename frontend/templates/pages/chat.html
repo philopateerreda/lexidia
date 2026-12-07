@@ -33,8 +33,14 @@
   </aside>
   <section class="card chat-workspace" aria-label="Current conversation">
     <header class="chat-workspace__header">
-      <h2 class="chat-workspace__title" id="chat-title">New conversation</h2>
+      <div class="chat-workspace__title-group">
+        <h2 class="chat-workspace__title" id="chat-title">New conversation</h2>
+        <span class="chip chip--accent" id="chat-media-badge" hidden></span>
+      </div>
       <div class="chat-workspace__tools">
+        <select class="input__select chat-character-select" id="chat-character-select" aria-label="Conversation character">
+          <option value="">Default tutor</option>
+        </select>
         <span class="text-small text-muted" id="chat-tts-unavailable" hidden>Speech unavailable</span>
         <button class="button button--ghost button--small" id="chat-targets-toggle" type="button" aria-expanded="false">Pick targets</button>
         <span class="chip" id="chat-message-badge">0 messages</span>

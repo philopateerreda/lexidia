@@ -63,11 +63,22 @@
           <p class="text-small text-muted" id="media-preview-meta"></p>
         </div>
         <div class="media-preview__actions">
+          <button class="button button--secondary button--small" id="media-summarize-btn" type="button">Summarize</button>
+          <button class="button button--secondary button--small" id="media-chat-btn" type="button">Chat about this</button>
           <button class="button button--ghost button--small" id="media-select-top25" type="button">Top 25</button>
           <button class="button button--ghost button--small" id="media-select-none" type="button">Clear</button>
           <button class="button" id="media-add-words" type="button">Add selected to deck</button>
         </div>
       </div>
+      <article class="card card--subtle media-summary" id="media-summary-card" hidden>
+        <div class="media-summary__head">
+          <h3>Themes &amp; synopsis</h3>
+          <span class="chip chip--accent" id="media-summary-tone"></span>
+        </div>
+        <p id="media-summary-synopsis"></p>
+        <div class="chip-list" id="media-summary-themes"></div>
+        <p class="text-small text-muted" id="media-summary-characters"></p>
+      </article>
       <div class="media-table-wrap">
         <table class="media-table">
           <thead>

@@ -1,8 +1,10 @@
 """Imported subtitle/text media source and scored vocabulary persistence models."""
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Float,
     ForeignKey,
@@ -39,6 +41,7 @@ class MediaSource(Base):
     encoding: Mapped[str] = mapped_column(String(32), nullable=False)
     cleaned_text: Mapped[str] = mapped_column(Text, nullable=False)
     word_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
     words: Mapped[list["MediaWord"]] = relationship(
         back_populates="media_source",

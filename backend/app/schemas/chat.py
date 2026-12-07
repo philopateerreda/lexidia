@@ -7,10 +7,18 @@ from pydantic import BaseModel, Field
 
 
 class ChatSessionCreate(BaseModel):
-    """Validate the only conversation mode implemented in P1b."""
+    """Validate free or media-grounded chat session creation."""
 
     title: str | None = Field(default=None, max_length=200)
-    mode: Literal["free"] = "free"
+    mode: Literal["free", "media"] = "free"
+    character_id: int | None = None
+    media_source_id: int | None = None
+
+
+class ChatSessionCharacterUpdate(BaseModel):
+    """Change the active character persona attached to an owned chat session."""
+
+    character_id: int | None = None
 
 
 class ChatMessageCreate(BaseModel):
@@ -36,6 +44,13 @@ class ChatSessionSummary(BaseModel):
     id: int
     title: str
     mode: str
+    character_id: int | None = None
+    character_name: str | None = None
+    character_voice_uri: str | None = None
+    character_voice_lang: str | None = None
+    character_voice_rate: float | None = None
+    media_source_id: int | None = None
+    media_title: str | None = None
     created_at: datetime
     message_count: int
 
