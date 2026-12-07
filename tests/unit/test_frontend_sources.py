@@ -109,3 +109,13 @@ def test_p3b_characters_and_media_chat_contracts() -> None:
     assert "/summarize" in media and "media-chat-btn" in media
     chat = (JS_ROOT / "pages" / "chat.js").read_text(encoding="utf-8")
     assert "chat-character-select" in chat and "activeVoice" in chat
+
+
+def test_p3c_modal_tabs_watch_and_images_contracts() -> None:
+    """P3c Word Modal wires four tabs, YouGlish wrapper, editable prompt, and selection."""
+    modal = (JS_ROOT / "components" / "wordModal.js").read_text(encoding="utf-8")
+    assert "mountYouglishWatch" in modal
+    assert "word-modal-image-generate" in modal
+    assert "/images/" in modal and "/select" in modal
+    youglish = (JS_ROOT / "components" / "youglish.js").read_text(encoding="utf-8")
+    assert "youglishEnabled" in youglish and "buildYouglishUrl" in youglish

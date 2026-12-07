@@ -14,6 +14,7 @@ from backend.app.api.routes.characters import router as characters_router
 from backend.app.api.routes.chat import router as chat_router
 from backend.app.api.routes.dictionary import router as dictionary_router
 from backend.app.api.routes.health import router as health_router
+from backend.app.api.routes.images import router as images_router
 from backend.app.api.routes.media import router as media_router
 from backend.app.api.routes.review import router as review_router
 from backend.app.api.routes.stories import router as stories_router
@@ -27,6 +28,7 @@ from backend.app.llm.providers.factory import create_llm_provider
 from backend.app.llm.service import LLMService
 from backend.app.nlp.engine import is_nlp_loaded, preload_nlp
 from backend.app.services.characters.service import ensure_builtin_characters
+from backend.app.services.images.providers import create_image_provider
 from backend.app.services.system.bootstrap import ensure_default_user
 from backend.app.web.pages import router as web_router
 from backend.app.web.pages import styleguide_router
@@ -69,12 +71,15 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     application.state.llm_service = LLMService(
         provider or create_llm_provider(active_settings), active_settings
     )
+    application.state.image_provider = create_image_provider(active_settings)
     application.state.spacy_model_loaded = is_nlp_loaded()
     static_dir, template_dir = _frontend_directories()
     application.state.templates = Jinja2Templates(directory=str(template_dir))
     application.state.templates.env.globals.update(
         app_version=APP_VERSION,
         llm_provider=active_settings.LLM_PROVIDER,
+        image_provider=active_settings.IMAGE_PROVIDER,
+        youglish_enabled=active_settings.YOUGLISH_ENABLED,
         env=active_settings.ENV,
     )
     application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
@@ -87,6 +92,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     application.include_router(calibration_router)
     application.include_router(media_router)
     application.include_router(characters_router)
+    application.include_router(images_router)
     application.include_router(web_router)
     if active_settings.ENV == "dev":
         application.include_router(styleguide_router)

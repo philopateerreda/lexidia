@@ -218,6 +218,13 @@ The smart-tier provider must return Pydantic-validated JSON containing `story` a
 
 Response fields are `story`, `genre`, `words` (selected typed word objects), `found`, `missing`, and `attempts` (1 or 2). `found` and `missing` describe the returned story, not merely the requested prompt, so unresolved targets are reported honestly. Provider/structured-output failures return a sanitized 503.
 
+## Word illustrations (P3c)
+
+- `GET /api/words/{lemma}/images`: Returns `lemma`, `default_prompt`, `chosen_image_id`, active `provider`, and cached `items`.
+- `POST /api/words/{lemma}/images`: Accepts optional `{ "prompt": "..." }`, reuses cached files matching `(lemma, sha256(prompt))`, or invokes `ImageProvider`, stores UUID file under `data/cache/images/`, and assigns `chosen_image_id` if in the deck.
+- `PUT /api/words/{lemma}/images/{image_id}/select`: Sets `user_words.chosen_image_id` for a saved deck word.
+- `GET /api/images/{image_id}/file`: Serves cached SVG/PNG bytes cleanly by image ID.
+
 ## Server-rendered pages
 
 These routes are excluded from OpenAPI:

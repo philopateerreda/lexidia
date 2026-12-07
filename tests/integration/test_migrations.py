@@ -154,11 +154,11 @@ def test_p3a_migration_creates_media_tables(tmp_path: Path) -> None:
 
 
 def test_p3b_migration_adds_characters_summary_and_chat_links(tmp_path: Path) -> None:
-    """Head 0006 adds characters, media summary, and chat foreign keys without P3c+ tables."""
+    """Revision 0006 adds characters, media summary, and chat foreign keys without P3c+ tables."""
     path = tmp_path / "p3b.db"
     url = f"sqlite:///{path.as_posix()}"
-    upgrade(url)
-    upgrade(url)
+    upgrade(url, "20261207_0006")
+    upgrade(url, "20261207_0006")
     connection = sqlite3.connect(path)
     try:
         tables = {
@@ -175,3 +175,24 @@ def test_p3b_migration_adds_characters_summary_and_chat_links(tmp_path: Path) ->
     assert {"character_id", "media_source_id"} <= session_columns
     assert not {"word_images", "error_logs", "milestones"} & tables
     assert version == ("20261207_0006",)
+
+
+def test_p3c_migration_adds_word_images_and_chosen_image_fk(tmp_path: Path) -> None:
+    """Head 0007 creates word_images and user_words.chosen_image_id without P4+ tables."""
+    path = tmp_path / "p3c.db"
+    url = f"sqlite:///{path.as_posix()}"
+    upgrade(url)
+    upgrade(url)
+    connection = sqlite3.connect(path)
+    try:
+        tables, columns, version = _schema(path)
+        image_columns = {row[1] for row in connection.execute("PRAGMA table_info(word_images)")}
+    finally:
+        connection.close()
+    assert "word_images" in tables
+    assert "chosen_image_id" in columns
+    assert {"id", "lemma", "prompt", "prompt_hash", "provider", "filename", "content_type"} <= (
+        image_columns
+    )
+    assert not {"error_logs", "error_category_stats", "milestones"} & tables
+    assert version == ("20261207_0007",)

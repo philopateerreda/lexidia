@@ -117,5 +117,6 @@ def lookup_dictionary(
         is_target=user_word.is_target if user_word else False,
         mastery_weight=user_word.mastery_weight if user_word else 0.0,
         last_used_at=user_word.last_used_at if user_word else None,
+        context_sentence=user_word.context_sentence if user_word else None,
         due=due,
     )

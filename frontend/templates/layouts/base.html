@@ -27,7 +27,7 @@
   <script type="module" src="/static/js/core/shell.js?v={{ app_version }}"></script>
   {% block scripts %}{% endblock %}
 </head>
-<body>
+<body data-youglish-enabled="{{ 'true' if youglish_enabled else 'false' }}" data-image-provider="{{ image_provider | default('placeholder') }}">
   <div class="shell">
     <header class="shell__topbar">
       <button class="icon-button" id="menu-open" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">

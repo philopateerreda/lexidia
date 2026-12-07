@@ -23,8 +23,8 @@ def test_health_and_default_user(client: TestClient) -> None:
         assert session.query(User).count() == 1
 
 
-def test_p3b_api_surface_has_no_future_routes(client: TestClient) -> None:
-    """Exactly the P3b endpoints exist without exposing P3c+ image/fault/wordmap routes."""
+def test_p3c_api_surface_has_no_future_routes(client: TestClient) -> None:
+    """Exactly the P3c endpoints exist without exposing P4+ fault/wordmap/phonetics routes."""
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
     assert set(schema.json()["paths"]) == {
@@ -38,6 +38,9 @@ def test_p3b_api_surface_has_no_future_routes(client: TestClient) -> None:
         "/api/words/{word_id}",
         "/api/words/{lemma}/contrast",
         "/api/words/{lemma}/scene",
+        "/api/words/{lemma}/images",
+        "/api/words/{lemma}/images/{image_id}/select",
+        "/api/images/{image_id}/file",
         "/api/review/due",
         "/api/review/stats",
         "/api/review/{word_id}",

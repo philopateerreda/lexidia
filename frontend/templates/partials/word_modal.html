@@ -14,46 +14,103 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
   </div>
+
   <div class="modal__body">
     <div class="loading-state" id="word-modal-loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Looking up word…</span></div>
     <div class="empty-state empty-state--error" id="word-modal-error" hidden>
       <p class="empty-state__description" id="word-modal-error-text">The dictionary lookup failed.</p>
       <button class="button button--secondary" id="word-modal-retry" type="button">Try again</button>
     </div>
-    <div id="word-modal-content" hidden>
-      <div class="empty-state" id="word-modal-not-found" hidden>
-        <p class="empty-state__description">No stored definition was found. You can still save this word to your deck.</p>
+
+    <div class="modal__content" id="word-modal-content" hidden>
+      <div class="tabs modal__tabs" id="word-modal-tabs" role="tablist" aria-label="Word details">
+        <button class="tabs__tab" id="word-tab-definition" type="button" role="tab" aria-selected="true" aria-controls="word-panel-definition" data-tab="definition">Definition</button>
+        <button class="tabs__tab" id="word-tab-context" type="button" role="tab" aria-selected="false" aria-controls="word-panel-context" data-tab="context">Context</button>
+        <button class="tabs__tab" id="word-tab-watch" type="button" role="tab" aria-selected="false" aria-controls="word-panel-watch" data-tab="watch">Watch</button>
+        <button class="tabs__tab" id="word-tab-image" type="button" role="tab" aria-selected="false" aria-controls="word-panel-image" data-tab="image">Image</button>
       </div>
-      <ol class="modal__definitions" id="word-modal-definitions"></ol>
-      <section class="modal__section" id="word-modal-collocations-section" hidden>
-        <h3 class="modal__section-title">Collocations</h3>
-        <div class="chip-list" id="word-modal-collocations"></div>
-      </section>
-      <section class="modal__insights" aria-label="Word insights">
-        <div class="modal__insight-controls">
-          <input class="input modal__compare-input" id="word-modal-compare" type="text" maxlength="100" placeholder="Optional word to compare…">
-          <button class="button button--secondary button--small" id="word-modal-contrast-btn" type="button">Contrast synonyms</button>
-          <button class="button button--secondary button--small" id="word-modal-scene-btn" type="button">Picture it</button>
+
+      <section class="modal__tabpanel" id="word-panel-definition" role="tabpanel" aria-labelledby="word-tab-definition">
+        <div class="empty-state" id="word-modal-not-found" hidden>
+          <p class="empty-state__description">No stored definition was found. You can still save this word to your deck.</p>
         </div>
-        <div class="loading-state" id="word-modal-insight-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Generating insight…</span></div>
-        <div class="empty-state empty-state--error" id="word-modal-insight-error" role="alert" hidden>
-          <p class="empty-state__description" id="word-modal-insight-error-text"></p>
-        </div>
-        <article class="card card--subtle modal__insight-card" id="word-modal-contrast-panel" hidden>
-          <h3 class="modal__section-title">Synonym contrast</h3>
-          <p class="text-small" id="word-modal-contrast-summary"></p>
-          <div class="modal__contrast-list" id="word-modal-contrast-list"></div>
-        </article>
-        <article class="card card--subtle modal__insight-card" id="word-modal-scene-panel" hidden>
-          <h3 class="modal__section-title" id="word-modal-scene-title">Mental scene</h3>
-          <p id="word-modal-scene-body"></p>
-          <ul class="modal__scene-prompts" id="word-modal-scene-prompts"></ul>
-          <p class="modal__example" id="word-modal-scene-anchor"></p>
+        <ol class="modal__definitions" id="word-modal-definitions"></ol>
+        <section class="modal__section" id="word-modal-collocations-section" hidden>
+          <h3 class="modal__section-title">Collocations</h3>
+          <div class="chip-list" id="word-modal-collocations"></div>
+        </section>
+        <section class="modal__insights" aria-label="Word insights">
+          <div class="modal__insight-controls">
+            <input class="input modal__compare-input" id="word-modal-compare" type="text" maxlength="100" placeholder="Optional word to compare…">
+            <button class="button button--secondary button--small" id="word-modal-contrast-btn" type="button">Contrast synonyms</button>
+            <button class="button button--secondary button--small" id="word-modal-scene-btn" type="button">Picture it</button>
+          </div>
+          <div class="loading-state" id="word-modal-insight-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Generating insight…</span></div>
+          <div class="empty-state empty-state--error" id="word-modal-insight-error" role="alert" hidden>
+            <p class="empty-state__description" id="word-modal-insight-error-text"></p>
+          </div>
+          <article class="card card--subtle modal__insight-card" id="word-modal-contrast-panel" hidden>
+            <h3 class="modal__section-title">Synonym contrast</h3>
+            <p class="text-small" id="word-modal-contrast-summary"></p>
+            <div class="modal__contrast-list" id="word-modal-contrast-list"></div>
+          </article>
+          <article class="card card--subtle modal__insight-card" id="word-modal-scene-panel" hidden>
+            <h3 class="modal__section-title" id="word-modal-scene-title">Mental scene</h3>
+            <p id="word-modal-scene-body"></p>
+            <ul class="modal__scene-prompts" id="word-modal-scene-prompts"></ul>
+            <p class="modal__example" id="word-modal-scene-anchor"></p>
+          </article>
+        </section>
+        <p class="text-small text-muted">Tip: double-click any word in a definition, or select up to three words, to look it up next.</p>
+      </section>
+
+      <section class="modal__tabpanel" id="word-panel-context" role="tabpanel" aria-labelledby="word-tab-context" hidden>
+        <article class="card card--subtle modal__context-card">
+          <h3 class="modal__section-title">Saved sentence & provenance</h3>
+          <p class="modal__context-sentence" id="word-modal-context-sentence"></p>
+          <p class="text-small text-muted" id="word-modal-context-empty">No captured context sentence yet. Save this word from a story, chat message, or subtitle line to keep its sentence here.</p>
+          <div class="chip-list" id="word-modal-context-meta"></div>
         </article>
       </section>
-      <p class="text-small text-muted">Tip: double-click any word in a definition, or select up to three words, to look it up next.</p>
+
+      <section class="modal__tabpanel" id="word-panel-watch" role="tabpanel" aria-labelledby="word-tab-watch" hidden>
+        <article class="card card--subtle modal__watch-card">
+          <div class="modal__watch-head">
+            <div>
+              <h3 class="modal__section-title">Real spoken examples</h3>
+              <p class="text-small text-muted" id="word-modal-youglish-status">Open the Watch tab to fetch real pronunciation clips from YouGlish.</p>
+            </div>
+            <a class="button button--secondary button--small" id="word-modal-youglish-link" href="https://youglish.com" target="_blank" rel="noopener noreferrer">Open in YouGlish</a>
+          </div>
+          <div class="modal__watch-mount" id="word-modal-youglish-mount" hidden></div>
+        </article>
+      </section>
+
+      <section class="modal__tabpanel" id="word-panel-image" role="tabpanel" aria-labelledby="word-tab-image" hidden>
+        <div class="modal__image-notice text-small" id="word-modal-image-notice" hidden></div>
+        <div class="modal__image-stage" id="word-modal-image-stage">
+          <div class="loading-state" id="word-modal-image-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span>Generating illustration…</span></div>
+          <div class="empty-state empty-state--error" id="word-modal-image-error" role="alert" hidden>
+            <p class="empty-state__description" id="word-modal-image-error-text"></p>
+          </div>
+          <div class="modal__image-empty" id="word-modal-image-empty">
+            <p class="text-small text-muted">No cached illustration yet. Customize the prompt below and generate a visual cue.</p>
+          </div>
+          <img class="modal__image-img" id="word-modal-image-preview" alt="" hidden>
+        </div>
+        <div class="modal__image-editor">
+          <label class="text-small modal__section-title" for="word-modal-image-prompt">Illustration prompt</label>
+          <textarea class="input modal__image-prompt" id="word-modal-image-prompt" rows="2" maxlength="600" placeholder="Describe a visual scene for this word…"></textarea>
+          <div class="modal__image-actions">
+            <button class="button button--small" id="word-modal-image-generate" type="button">Generate image</button>
+            <span class="text-small text-muted" id="word-modal-image-cache-note"></span>
+          </div>
+        </div>
+        <div class="modal__image-thumbs" id="word-modal-image-thumbs" role="list" aria-label="Cached word illustrations" hidden></div>
+      </section>
     </div>
   </div>
+
   <div class="modal__footer">
     <div class="modal__mastery" id="word-modal-mastery-wrap" hidden>
       <span class="text-small text-muted" id="word-modal-mastery-label">Mastery 0%</span>

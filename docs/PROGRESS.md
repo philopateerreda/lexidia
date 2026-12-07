@@ -4,8 +4,8 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 
 ## Current state
 
-- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b**.
-- P3b is implemented and verified. It adds smart-tier condensed media summaries, seeded built-in and custom chat characters (`20261207_0006`), extended persona/CEFR/media prompt building, the Characters UI with browser voice preview, and media-grounded chat.
+- Completed phases: **P0, P1a, P1b, P2a, P2b, P3a, P3b, P3c**.
+- P3c is implemented and verified. It adds pluggable image generation (`PlaceholderImageProvider` XML-escaped SVG + synchronous `OpenAICompatImageProvider`), `20261207_0007_word_images`, UUID disk caching, saved lookup context display, and the four-tab Word Modal v3 (`Definition`, `Context`, `Watch`, `Image`).
 - Workspace started empty on 2026-12-06.
 - Local Python: 3.11.9; `.venv` uses the same version.
 - Docker CLI: 28.4.0. `docker compose config` passed in P0. The Docker Linux daemon remains unavailable, so image build/runtime remain unverified.
@@ -13,6 +13,17 @@ Authoritative specification: `docs/BUILD_SPEC.md`.
 - The local generated database contains 2,000 real starter definitions and is ignored by Git.
 
 ## Phase log
+
+### P3c — 2026-12-07
+
+Implemented and verified the complete P3c vertical slice:
+
+- Added `20261207_0007_word_images` (`word_images` unique on `(lemma, prompt_hash)`, `user_words.chosen_image_id` FK with `ON DELETE SET NULL`).
+- Implemented `PlaceholderImageProvider` (XML-escaped SVG), `OpenAICompatImageProvider` (sync `httpx.Client` without key disclosure), UUID disk caching under `data/cache/images/`, and `/api/words/{lemma}/images` + `/api/images/{id}/file` routes.
+- Upgraded Word Modal to v3 (`Definition`, `Context`, `Watch`, `Image` tabs) with `youglish.js` gated by `YOUGLISH_ENABLED`, editable illustration prompts, thumbnail selection, and placeholder mode notices.
+- Verified with `python scripts/check_gate.py --phase P3c` (**127 passed**), `python scripts/smoke_test.py --phase P3c`, `python scripts/migrate.py`, and `node --check`.
+
+Full evidence: `docs/reports/P3c.md`.
 
 ### P3b — 2026-12-07
 

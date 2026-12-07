@@ -42,6 +42,7 @@ class DictionaryLookupResponse(BaseModel):
     is_target: bool
     mastery_weight: float = 0.0
     last_used_at: datetime | None = None
+    context_sentence: str | None = None
     due: datetime | None
 
 

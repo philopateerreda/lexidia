@@ -33,11 +33,15 @@ def test_p1b_pages_and_assets(client: TestClient) -> None:
         assert 'href="/calibration"' in response.text
         assert 'href="/media"' in response.text
         assert 'href="/characters"' in response.text
+        assert 'id="word-tab-watch"' in response.text
+        assert 'id="word-tab-image"' in response.text
         assert 'href="/faults"' not in response.text
     for asset in (
         "/static/css/base/tokens.css",
         "/static/css/components/modal.css",
         "/static/js/components/wordCapture.js",
+        "/static/js/components/wordModal.js",
+        "/static/js/components/youglish.js",
         "/static/js/pages/review.js",
         "/static/js/pages/chat.js",
         "/static/js/pages/stories.js",

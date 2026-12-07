@@ -40,8 +40,12 @@ class UserWord(Base):
     due: Mapped[datetime | None] = mapped_column(UTCDateTime())
     state: Mapped[int | None]
     last_review: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    chosen_image_id: Mapped[int | None] = mapped_column(
+        ForeignKey("word_images.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
     dictionary_entry: Mapped["DictionaryEntry | None"] = relationship(lazy="joined")
+    chosen_image: Mapped["WordImage | None"] = relationship(lazy="joined")
     review_logs: Mapped[list["ReviewLog"]] = relationship(
         back_populates="user_word", cascade="all, delete-orphan"
     )
@@ -70,3 +74,4 @@ class ReviewLog(Base):
 
 
 from backend.app.models.dictionary import DictionaryEntry  # noqa: E402,I001
+from backend.app.models.image import WordImage  # noqa: E402,I001

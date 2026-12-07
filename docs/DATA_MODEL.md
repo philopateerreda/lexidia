@@ -133,7 +133,11 @@ python scripts/migrate.py --database-url sqlite:///D:/absolute/path/test.db --re
 
 - `20261206_0001`: users.
 - `20261206_0002`: dictionary entries, FTS5 and triggers, user words, review logs, constraints and indexes.
-- `20261206_0003`: chat sessions/messages, role/mode constraints, ownership/session indexes, and cascades; no later-phase columns or tables.
+- `20261206_0003`: chat sessions/messages, role/mode constraints, ownership/session indexes, and cascades.
+- `20261207_0004`: user calibration (`cefr_estimate`, `calibrated_at`).
+- `20261207_0005`: media subtitle/text imports (`media_sources`, `media_words`).
+- `20261207_0006`: seeded/custom characters (`characters`), media summary, and chat character/media foreign keys.
+- `20261207_0007`: cached word illustrations (`word_images` unique on `(lemma, prompt_hash)`) and `user_words.chosen_image_id` (`ON DELETE SET NULL`).
 
 Alembic uses real declarative metadata and `render_as_batch=True`. Tests cover fresh upgrade, repeat upgrade, exact phase schema, FTS triggers, P0/P1a revision preservation, and exact P1b chat columns.
 

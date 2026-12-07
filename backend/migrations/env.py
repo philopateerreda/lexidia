@@ -8,6 +8,7 @@ from backend.app.models.base import Base
 from backend.app.models.character import Character
 from backend.app.models.chat import ChatMessage, ChatSession
 from backend.app.models.dictionary import DictionaryEntry
+from backend.app.models.image import WordImage
 from backend.app.models.media import MediaSource, MediaWord
 from backend.app.models.user import User
 from backend.app.models.word import ReviewLog, UserWord
@@ -24,6 +25,7 @@ _MODELS = (
     ChatMessage,
     MediaSource,
     MediaWord,
+    WordImage,
 )
 
 

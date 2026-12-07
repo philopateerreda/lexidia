@@ -65,6 +65,11 @@ P3B_PATHS = P3A_PATHS | {
     "/api/characters/{character_id}",
     "/api/chat/sessions/{session_id}/character",
 }
+P3C_PATHS = P3B_PATHS | {
+    "/api/words/{lemma}/images",
+    "/api/words/{lemma}/images/{image_id}/select",
+    "/api/images/{image_id}/file",
+}
 
 
 def _free_port() -> int:
@@ -588,6 +593,66 @@ def _verify_p3b_features(client: httpx.Client, base_url: str) -> None:
     client.delete(f"{base_url}/api/media/{media['id']}").raise_for_status()
 
 
+def _verify_p3c_images(client: httpx.Client, base_url: str, lemma: str) -> None:
+    listing = client.get(f"{base_url}/api/words/{lemma}/images")
+    listing.raise_for_status()
+    if listing.json()["provider"] != "placeholder":
+        raise AssertionError("Unexpected image provider in mock/offline smoke mode.")
+    gen = client.post(f"{base_url}/api/words/{lemma}/images", json={})
+    gen.raise_for_status()
+    first_id = gen.json()["image"]["id"]
+    cached = client.post(
+        f"{base_url}/api/words/{lemma}/images",
+        json={"prompt": listing.json()["default_prompt"]},
+    )
+    cached.raise_for_status()
+    if not cached.json()["cached"]:
+        raise AssertionError("Expected cache hit for identical prompt.")
+    custom = client.post(
+        f"{base_url}/api/words/{lemma}/images",
+        json={"prompt": "Smoke-edited orchard dusk apple scene"},
+    )
+    custom.raise_for_status()
+    second_id = custom.json()["image"]["id"]
+    if second_id == first_id:
+        raise AssertionError("Expected new image for edited prompt.")
+    if client.put(f"{base_url}/api/words/{lemma}/images/{first_id}/select").status_code != 200:
+        raise AssertionError("Image selection endpoint failed.")
+    file_resp = client.get(f"{base_url}/api/images/{first_id}/file")
+    if file_resp.status_code != 200 or not file_resp.headers.get("content-type", "").startswith(
+        "image/svg+xml"
+    ):
+        raise AssertionError("Cached image file endpoint failed.")
+
+
+def _verify_p3c(client: httpx.Client, base_url: str, process: subprocess.Popen[bytes]) -> None:
+    payload = _wait_for_health(client, f"{base_url}/api/health", process)
+    _verify_health(payload)
+    schema = client.get(f"{base_url}/openapi.json")
+    schema.raise_for_status()
+    if set(schema.json()["paths"]) != P3C_PATHS:
+        raise AssertionError("P3c OpenAPI surface differs from the frozen phase scope.")
+    _verify_pages(client, base_url)
+    _verify_p1b_pages(client, base_url)
+    for page in ("/media", "/characters"):
+        if client.get(f"{base_url}{page}").status_code != 200:
+            raise AssertionError(f"P3c page {page} failed.")
+    entry_id, lemma = _verify_dictionary(client, base_url)
+    _verify_deck(client, base_url, entry_id, lemma)
+    _verify_chat(client, base_url)
+    _verify_story(client, base_url)
+    _verify_calibration_and_tracking(client, base_url)
+    _verify_p2b_features(client, base_url)
+    _verify_p3a_media(client, base_url)
+    _verify_p3b_features(client, base_url)
+    _verify_p3c_images(client, base_url, lemma)
+    for path in ("/dev/styleguide", "/faults", "/wordmap", "/phonetics"):
+        if client.get(f"{base_url}{path}").status_code != 404:
+            raise AssertionError(f"Future or dev-only P3c route unexpectedly exposed: {path}")
+    print(json.dumps(payload, sort_keys=True))
+    print("P3c images caching/selection, Watch/Context modal wiring, and future 404s verified")
+
+
 def _run_smoke(phase: str) -> None:
     work_dir = ROOT / "data" / "cache" / f"smoke_{uuid.uuid4().hex}"
     work_dir.mkdir(parents=True)
@@ -607,7 +672,7 @@ def _run_smoke(phase: str) -> None:
     process: subprocess.Popen[bytes] | None = None
     try:
         upgrade(environment["DATABASE_URL"])
-        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b"}:
+        if phase in {"P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c"}:
             _seed_p1a(environment["DATABASE_URL"])
         port = _free_port()
         command = [
@@ -634,6 +699,7 @@ def _run_smoke(phase: str) -> None:
                         "P2b": _verify_p2b,
                         "P3a": _verify_p3a,
                         "P3b": _verify_p3b,
+                        "P3c": _verify_p3c,
                     }
                     verifier = verifiers[phase]
                     verifier(client, f"http://127.0.0.1:{port}", process)
@@ -651,7 +717,7 @@ def main() -> int:
     """Run the finite phase-aware subprocess smoke test and always clean up its child."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b")
+        "--phase", required=True, choices=("P0", "P1a", "P1b", "P2a", "P2b", "P3a", "P3b", "P3c")
     )
     arguments = parser.parse_args()
     _run_smoke(arguments.phase)
