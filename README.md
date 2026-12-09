@@ -11,13 +11,25 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
+## UI/UX Visualizations
+
+<p align="center"><em>Concept visualizations exploring light parchment, forest emerald dark, and midnight navy &amp; gold directions for Lexidia's unified workspace (AI tutor chat, inline word lookup, priority word bank, semantic word network, and media context). Live offline app screenshots appear below.</em></p>
+
 <p align="center">
-  <img src="docs/screenshots/dictionary.png" alt="Lexidia dictionary with ranked FTS5 search results" width="100%">
+  <img src="docs/visualizations/concept-light-parchment.jpg" alt="Lexidia UI/UX concept visualization in light parchment and cobalt blue showing Lexi AI tutor chat, inline definition popover, priority word bank, and word network" width="100%">
 </p>
+
+| Forest Emerald (Dark) | Midnight Navy &amp; Gold (Dark) |
+|---|---|
+| <img src="docs/visualizations/concept-dark-forest.jpg" alt="Lexidia UI/UX concept visualization in forest emerald and amber dark theme including Kimit and Coptic Roots module"> | <img src="docs/visualizations/concept-dark-midnight.jpg" alt="Lexidia UI/UX concept visualization in midnight navy and gold dark theme"> |
 
 Lexidia is built for one learner running everything on their own machine. It ships with a **2,000-word offline starter dictionary** (WordNet definitions, CMUdict pronunciation, wordfreq frequency bands), uses the official **FSRS** library for scheduling, and works without any API key through a deterministic **mock LLM**. Point it at any OpenAI-compatible provider when you want real conversations.
 
 > **Status:** all build phases (P0 through FINAL) are complete. The FINAL quality gate passes with **144 tests**, 0 architecture violations, and clean Ruff lint/format results.
+
+<p align="center">
+  <img src="docs/screenshots/dictionary.png" alt="Lexidia dictionary with ranked FTS5 search results" width="100%">
+</p>
 
 ---
 
